@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 Format: [major.minor.fix] — based on milestone progression.
 
+## [1.0.6] — `@a-company/atelier` installs again
+
+### Fixed
+
+- **1.0.5 could not be installed.** Its published `package.json` kept pnpm's `workspace:` links for `@a-company/atelier-mcp` and `@a-company/atelier-studio`, so `npm install` stopped with `EUNSUPPORTEDPROTOCOL`. 1.0.6 is the same code with those resolved to `0.28.0` and `^0.28.3`. Skip 1.0.5.
+
 ## [1.0.5] — images with relative paths render from any folder
 
 ### Fixed
