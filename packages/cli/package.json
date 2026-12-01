@@ -43,7 +43,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/web/tsconfig.json",
     "test": "vitest run",
     "clean": "rm -rf dist university",
-    "prepublishOnly": "pnpm run build && pnpm run bundle-university"
+    "prepublishOnly": "node scripts/require-pnpm-publish.mjs && pnpm run build && pnpm run bundle-university"
   },
   "dependencies": {
     "@a-company/atelier-mcp": "workspace:*",
