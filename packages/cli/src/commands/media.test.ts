@@ -33,4 +33,12 @@ describe("atelier media list — generated-asset ledger fields", () => {
     expect(formatListLine(entries[1])).toMatch(/legacy\.mov$/);
     expect(formatListLine(entries[2])).toMatch(/plain\.wav$/);
   });
+
+  it("treats an unreadable sidecar as missing instead of failing", () => {
+    writeFileSync(join(projectDir, "media", "x.png"), "x");
+    mkdirSync(join(projectDir, "media", "x.png.notes.md")); // EISDIR on read
+    const entries = listMediaWithLedger(projectDir);
+    expect(entries.map((e) => e.name)).toEqual(["x.png"]);
+    expect(entries[0].status).toBeUndefined();
+  });
 });

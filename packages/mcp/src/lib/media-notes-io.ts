@@ -112,7 +112,14 @@ export function serializeNotes(notes: MediaNotes): string {
 /** Read + validate a sidecar. Null when absent or malformed. */
 export function readNotesFile(notesPath: string): MediaNotes | null {
   if (!existsSync(notesPath)) return null;
-  return parseNotesText(readFileSync(notesPath, "utf-8"));
+  let raw: string;
+  try {
+    raw = readFileSync(notesPath, "utf-8");
+  } catch {
+    // Unreadable counts as missing / malformed.
+    return null;
+  }
+  return parseNotesText(raw);
 }
 
 export function writeNotesFile(notesPath: string, notes: MediaNotes): void {

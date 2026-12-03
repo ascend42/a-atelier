@@ -203,8 +203,9 @@ calls the generator, and it never gets the generator's credentials.
    or `for` finds them).
 6. Record the pick with `atelier_set_asset_status` (`status: picked`, or
    `final` once locked, with `exclusive: true` so the rest of the batch for
-   that deliverable becomes `rejected`). Put the creator's reason in
-   `note` with `author: creator`, verbatim.
+   that deliverable becomes `rejected`; candidates also up for another
+   deliverable come back in `skipped` and keep their status). Put the
+   creator's reason in `note` with `author: creator`, verbatim.
 
 ## Rules
 

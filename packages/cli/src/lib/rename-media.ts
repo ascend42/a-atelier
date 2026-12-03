@@ -339,7 +339,8 @@ async function renameMediaImpl(
       layersUpdated: walked.layersUpdated,
       timelineRegenerated: false,
       warnings,
-      notesRenamed: false,
+      // Dry run: report whether the sidecar move WOULD happen.
+      notesRenamed: sidecarStage.move !== null,
       parentsUpdated: sidecarStage.parentsUpdated,
     };
   }
@@ -384,8 +385,7 @@ async function renameMediaImpl(
     }
   }
 
-  // Step (c): write the doc.
-  // Sidecars: move this file's notes + rewrite other sidecars' parents.
+  // Step (b2): sidecars — move this file's notes + rewrite other sidecars' parents.
   let undoSidecars: () => void = () => {};
   try {
     undoSidecars = applySidecarStage(sidecarStage);
@@ -409,6 +409,7 @@ async function renameMediaImpl(
     throw err;
   }
 
+  // Step (c): write the doc.
   try {
     writeFileSync(docPath, JSON.stringify(newDoc, null, 2), "utf-8");
   } catch (err) {
@@ -485,12 +486,23 @@ export function stageSidecarRename(
   const to = join(mediaDir, `${newBasename}${NOTES_SUFFIX}`);
   const stage: SidecarRenameStage = { move: null, rewrites: [], parentsUpdated: [] };
 
+  // Refuse whenever the destination sidecar exists — even when the renamed
+  // file has no sidecar of its own, an orphaned `<new>.notes.md` would
+  // otherwise silently attach itself to the renamed file.
+  if (existsSync(to)) {
+    throw new Error(`renameMedia: destination file already exists: ${to}`);
+  }
+
   if (existsSync(from)) {
-    if (existsSync(to)) {
-      throw new Error(`renameMedia: destination file already exists: ${to}`);
-    }
     stage.move = { from, to };
-    const original = readFileSync(from, "utf-8");
+    let original: string;
+    try {
+      original = readFileSync(from, "utf-8");
+    } catch (err) {
+      throw new Error(
+        `renameMedia: cannot read notes sidecar ${from}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
     const notes = parseNotes(original);
     if (notes !== null && notes.frontmatter.file !== newBasename) {
       stage.rewrites.push({

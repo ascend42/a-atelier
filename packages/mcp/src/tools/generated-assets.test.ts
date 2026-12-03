@@ -11,6 +11,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -90,6 +91,12 @@ describe("name helpers", () => {
     writeFileSync(join(projectDir, "media", "a-2.png"), "x");
     expect(pickFreeName(join(projectDir, "media"), "a.png")).toBe("a-3.png");
     expect(pickFreeName(join(projectDir, "media"), "b.png")).toBe("b.png");
+  });
+
+  it("pickFreeName treats an orphaned sidecar as taken", () => {
+    mkdirSync(join(projectDir, "media"));
+    writeFileSync(join(projectDir, "media", "o.png.notes.md"), "orphan");
+    expect(pickFreeName(join(projectDir, "media"), "o.png")).toBe("o-2.png");
   });
 });
 
@@ -205,13 +212,55 @@ describe("atelier_register_generated", () => {
     expect(extra._isError).toBe(true);
   });
 
-  it("errors when an orphan sidecar already exists for the target name", async () => {
+  it("skips past an orphaned sidecar instead of attaching it to the new file", async () => {
     mkdirSync(join(projectDir, "media"));
     writeFileSync(join(projectDir, "media", "o.png.notes.md"), "---\nfile: o.png\nadded: x\nadded_by: y\n---\n");
     const res = await register({ file: download("o.png"), generation: { tool: "fal" } });
+    expect(res._isError).toBe(false);
+    expect(res.basename).toBe("o-2.png");
+    expect(existsSync(join(projectDir, "media", "o.png"))).toBe(false);
+    expect(readFileSync(join(projectDir, "media", "o.png.notes.md"), "utf-8")).toContain("file: o.png");
+  });
+
+  it("in-place registration refuses when the file already has a sidecar", async () => {
+    mkdirSync(join(projectDir, "media"));
+    const inMedia = join(projectDir, "media", "has.png");
+    writeFileSync(inMedia, "x");
+    writeFileSync(`${inMedia}.notes.md`, "---\nfile: has.png\nadded: x\nadded_by: y\n---\n");
+    const res = await register({ file: inMedia, generation: { tool: "fal" } });
     expect(res._isError).toBe(true);
     expect(res.error).toContain("sidecar already exists");
-    expect(existsSync(join(projectDir, "media", "o.png"))).toBe(false);
+    expect(existsSync(join(projectDir, "media", "has-2.png"))).toBe(false);
+  });
+
+  it("detects in-place registration through a symlinked project path (realpath compare)", async () => {
+    mkdirSync(join(projectDir, "media"));
+    writeFileSync(join(projectDir, "media", "linked.png"), "x");
+    const link = join(downloads, "proj-link");
+    symlinkSync(projectDir, link);
+    // projectDir given as the real path, file given through the symlink.
+    const res = await register({ file: join(link, "media", "linked.png"), generation: { tool: "fal" } });
+    expect(res._isError).toBe(false);
+    expect(res.copied).toBe(false);
+    expect(res.basename).toBe("linked.png");
+    expect(existsSync(join(projectDir, "media", "linked-2.png"))).toBe(false);
+  });
+
+  it("is not in place when media/ does not exist yet (copies and creates it)", async () => {
+    const res = await register({ file: download("fresh.png"), generation: { tool: "fal" } });
+    expect(res.copied).toBe(true);
+    expect(existsSync(join(projectDir, "media", "fresh.png"))).toBe(true);
+  });
+
+  it("removes the copied file and returns an error when the sidecar write fails", async () => {
+    mkdirSync(join(projectDir, "media"));
+    // A dangling symlink at the sidecar path: existsSync() says free, but the
+    // write follows the link into a missing dir and throws ENOENT.
+    symlinkSync(join(projectDir, "missing-dir", "x.md"), join(projectDir, "media", "boom.png.notes.md"));
+    const res = await register({ file: download("boom.png"), generation: { tool: "fal" } });
+    expect(res._isError).toBe(true);
+    expect(res.error).toContain("failed to write sidecar");
+    expect(existsSync(join(projectDir, "media", "boom.png"))).toBe(false);
   });
 });
 
@@ -279,6 +328,15 @@ describe("atelier_list_media", () => {
     expect(res.entries).toEqual([]);
     expect(res.count).toBe(0);
   });
+
+  it("treats an unreadable sidecar as malformed instead of failing", async () => {
+    mkdirSync(join(projectDir, "media"));
+    writeFileSync(join(projectDir, "media", "x.png"), "x");
+    mkdirSync(join(projectDir, "media", "x.png.notes.md")); // EISDIR on read
+    const res = await callTool(client, "atelier_list_media", { projectDir });
+    expect(res._isError).toBe(false);
+    expect(res.entries[0]).toMatchObject({ name: "x.png", has_notes: true, notes_malformed: true });
+  });
 });
 
 // ─── atelier_set_asset_status ────────────────────────────────
@@ -344,6 +402,38 @@ describe("atelier_set_asset_status", () => {
     expect(fmFor("d.png").status).toBe("candidate");
     expect(fmFor("e.png").status).toBe("candidate");
     expect(fmFor("f.png").status).toBe("final");
+  });
+
+  it("exclusive skips batch-mates that also serve other deliverables, listing them in skipped", async () => {
+    await register({ file: download("p.png"), generation: { tool: "fal" }, for: ["ep1/thumb"], batch: "z" });
+    await register({ file: download("q.png"), generation: { tool: "fal" }, for: ["ep1/thumb"], batch: "z" });
+    await register({
+      file: download("r.png"),
+      generation: { tool: "fal" },
+      for: ["ep1/thumb", "ep1/short-cover"],
+      batch: "z",
+    });
+    const res = await callTool(client, "atelier_set_asset_status", {
+      projectDir,
+      filename: "p.png",
+      status: "picked",
+      exclusive: true,
+    });
+    expect(res.rejected).toEqual(["q.png"]);
+    expect(res.skipped).toEqual([{ name: "r.png", reason: expect.stringContaining("ep1/short-cover") }]);
+    expect(fmFor("q.png").status).toBe("rejected");
+    expect(fmFor("r.png").status).toBe("candidate");
+
+    // Once the pick covers both deliverables, r.png is rejected too.
+    const again = await callTool(client, "atelier_set_asset_status", {
+      projectDir,
+      filename: "p.png",
+      status: "final",
+      for: "ep1/short-cover",
+      exclusive: true,
+    });
+    expect(again.rejected).toEqual(["r.png"]);
+    expect(again.skipped).toEqual([]);
   });
 
   it("exclusive without a batch is a no-op with a warning", async () => {
@@ -466,7 +556,7 @@ describe("renameMedia — sidecar cascade", () => {
     await seedLedger();
     writeDoc();
     const result = await renameMedia({ projectDir, oldBasename: "a.png", newBasename: "z.png", dryRun: true });
-    expect(result.notesRenamed).toBe(false);
+    expect(result.notesRenamed).toBe(true); // the move WOULD happen
     expect(result.parentsUpdated).toEqual(["c.mp4"]);
     expect(existsSync(join(projectDir, "media", "a.png.notes.md"))).toBe(true);
     expect(frontmatterOf(join(projectDir, "media", "c.mp4.notes.md")).generation.parents).toEqual(["a.png"]);
@@ -481,5 +571,25 @@ describe("renameMedia — sidecar cascade", () => {
     ).rejects.toThrow(/destination file already exists/);
     expect(existsSync(join(projectDir, "media", "a.png"))).toBe(true);
     expect(existsSync(join(projectDir, "media", "a.png.notes.md"))).toBe(true);
+  });
+
+  it("refuses when an orphaned destination sidecar exists even if the file has no sidecar", async () => {
+    await seedLedger();
+    writeDoc();
+    writeFileSync(join(projectDir, "media", "renamed.mov.notes.md"), "orphan");
+    await expect(
+      renameMedia({ projectDir, oldBasename: "footage.mov", newBasename: "renamed.mov" }),
+    ).rejects.toThrow(/destination file already exists/);
+    expect(existsSync(join(projectDir, "media", "footage.mov"))).toBe(true);
+  });
+
+  it("refuses with a clear error when the source sidecar cannot be read", async () => {
+    await seedLedger();
+    writeDoc();
+    mkdirSync(join(projectDir, "media", "footage.mov.notes.md")); // EISDIR on read
+    await expect(
+      renameMedia({ projectDir, oldBasename: "footage.mov", newBasename: "renamed.mov" }),
+    ).rejects.toThrow(/cannot read notes sidecar/);
+    expect(existsSync(join(projectDir, "media", "footage.mov"))).toBe(true);
   });
 });

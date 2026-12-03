@@ -47,7 +47,15 @@ export function notesPathFor(mediaAbsPath: string): string {
  */
 export function readMediaNotes(notesPath: string): MediaNotes | null {
   if (!existsSync(notesPath)) return null;
-  return parseMediaNotesText(readFileSync(notesPath, "utf-8"));
+  let raw: string;
+  try {
+    raw = readFileSync(notesPath, "utf-8");
+  } catch {
+    // Unreadable (permissions, a directory named *.notes.md, ...) counts as
+    // missing / malformed — listing must never crash on a bad sidecar.
+    return null;
+  }
+  return parseMediaNotesText(raw);
 }
 
 /**

@@ -514,6 +514,34 @@ describe("renameMedia — notes sidecars (#generated-asset-ledger)", () => {
     expect(readFileSync(join(projectDir, "media", "broken.png.notes.md"), "utf-8")).toContain("ref.png");
   });
 
+  it("dryRun reports notesRenamed for a staged sidecar move, touching nothing", async () => {
+    projectDir = seed();
+    const result = await renameMedia({ projectDir, oldBasename: "ref.png", newBasename: "brand.png", dryRun: true });
+    expect(result.notesRenamed).toBe(true);
+    expect(result.parentsUpdated).toEqual(["child.png"]);
+    expect(existsSync(join(projectDir, "media", "ref.png.notes.md"))).toBe(true);
+    expect(existsSync(join(projectDir, "media", "brand.png.notes.md"))).toBe(false);
+  });
+
+  it("refuses when an orphaned destination sidecar exists, even without a source sidecar", async () => {
+    projectDir = setupProject({ oldBasename: "plain.mov" });
+    writeFileSync(join(projectDir, "media", "p2.mov.notes.md"), "orphan");
+    await expect(
+      renameMedia({ projectDir, oldBasename: "plain.mov", newBasename: "p2.mov" }),
+    ).rejects.toThrow(/destination file already exists/);
+    expect(existsSync(join(projectDir, "media", "plain.mov"))).toBe(true);
+    expect(existsSync(join(projectDir, "media", "p2.mov"))).toBe(false);
+  });
+
+  it("refuses with a clear error when the source sidecar cannot be read", async () => {
+    projectDir = setupProject({ oldBasename: "plain.mov" });
+    mkdirSync(join(projectDir, "media", "plain.mov.notes.md")); // EISDIR on read
+    await expect(
+      renameMedia({ projectDir, oldBasename: "plain.mov", newBasename: "p2.mov" }),
+    ).rejects.toThrow(/cannot read notes sidecar/);
+    expect(existsSync(join(projectDir, "media", "plain.mov"))).toBe(true);
+  });
+
   it("no sidecar → notesRenamed false, still renames", async () => {
     projectDir = setupProject({ oldBasename: "plain.mov" });
     const result = await renameMedia({ projectDir, oldBasename: "plain.mov", newBasename: "p2.mov" });

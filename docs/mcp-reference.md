@@ -1028,7 +1028,7 @@ Renaming media (`atelier_rename_media`, the studio rename, the CLI cascade) move
 
 ### `atelier_register_generated`
 
-Copy a downloaded generator output into `<projectDir>/media/` and write its sidecar with status `candidate`. Never overwrites: on a name collision the file gets `-2`, `-3`, ... before the extension. If the file already sits directly in `media/` (and has no sidecar) it is registered in place.
+Copy a downloaded generator output into `<projectDir>/media/` and write its sidecar with status `candidate`. Never overwrites: if the name is taken (by the file or by an orphaned `<name>.notes.md`), the file gets `-2`, `-3`, ... before the extension. If the file already sits directly in `media/` (same real directory, and no sidecar yet) it is registered in place. If the sidecar write fails, the copied file is removed and an error is returned.
 
 **Parameters:**
 
@@ -1062,7 +1062,8 @@ Copy a downloaded generator output into `<projectDir>/media/` and write its side
 **Errors:**
 - `file does not exist: ...` / `file is not a regular file: ...`
 - `invalid name "..."` -- separators, leading dot, or a `*.notes.md` name
-- `a sidecar already exists at ...` -- an orphan sidecar holds the target name
+- `a sidecar already exists at ...` -- in-place registration of a file that already has a sidecar
+- `failed to write sidecar ...` -- the copy is removed again
 - schema errors for a `generation` block without `tool` or with unknown keys
 
 **Source:** `packages/mcp/src/tools/generated-assets.ts`
@@ -1117,7 +1118,7 @@ Read-only inventory of `media/` (sidecars themselves are not listed). Files with
 
 ### `atelier_set_asset_status`
 
-Set the review status of a media file. With `exclusive: true` and status `picked` or `final`, every other entry in the same `batch` that shares any of this entry's `for` refs and is `candidate` or `picked` becomes `rejected`. Entries in other batches, entries for other deliverables, and `final`/`rejected` entries are not touched.
+Set the review status of a media file. With `exclusive: true` and status `picked` or `final`, every other `candidate` or `picked` entry in the same `batch` whose `for` refs are all covered by this entry's refs becomes `rejected`. An entry that shares some refs but is also a candidate for another deliverable keeps its status and is listed in `skipped` with the reason. Entries in other batches, entries for other deliverables only, and `final`/`rejected` entries are not touched.
 
 **Parameters:**
 
@@ -1127,7 +1128,7 @@ Set the review status of a media file. With `exclusive: true` and status `picked
 | `filename` | string | Yes | Bare basename of the media file |
 | `status` | enum | Yes | `candidate` \| `picked` \| `rejected` \| `final` |
 | `for` | string \| string[] | No | Refs to ADD to the entry's `for` list (deduped) |
-| `exclusive` | boolean | No | Reject the batch-mates for the same `for` refs (picked/final only) |
+| `exclusive` | boolean | No | Reject batch-mates whose `for` refs this entry fully covers (picked/final only) |
 | `note` | string | No | Markdown note; replaces the author's prior section |
 | `author` | enum | With `note` | `lux` \| `quill` \| `iris` \| `creator` |
 
@@ -1143,6 +1144,7 @@ Set the review status of a media file. With `exclusive: true` and status `picked
   "for": ["episodes/012-guest/thumbnail"],
   "batch": "thumb-run-1",
   "rejected": ["b.png", "c.png"],
+  "skipped": [{ "name": "d.png", "reason": "also a candidate for episodes/012-guest/short-cover — status left as candidate" }],
   "note_action": "replaced",
   "author": "creator"
 }

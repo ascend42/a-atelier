@@ -21,7 +21,9 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  realpathSync,
   statSync,
+  unlinkSync,
 } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -77,12 +79,20 @@ export function suffixedName(name: string, n: number): string {
   return `${stem}-${n}${ext}`;
 }
 
-/** First basename in `dir` not taken by a file (`name`, `name-2`, `name-3`, ...). */
+/**
+ * True when `name` is taken in `dir` — either the file itself or an (orphaned)
+ * `<name>.notes.md` sidecar exists, so a new file never inherits stale notes.
+ */
+function isNameTaken(dir: string, name: string): boolean {
+  return existsSync(join(dir, name)) || existsSync(join(dir, `${name}${MEDIA_NOTES_SUFFIX}`));
+}
+
+/** First basename in `dir` not taken (`name`, `name-2`, `name-3`, ...) — see isNameTaken. */
 export function pickFreeName(dir: string, name: string): string {
-  if (!existsSync(join(dir, name))) return name;
+  if (!isNameTaken(dir, name)) return name;
   for (let n = 2; n < 10_000; n++) {
     const candidate = suffixedName(name, n);
-    if (!existsSync(join(dir, candidate))) return candidate;
+    if (!isNameTaken(dir, candidate)) return candidate;
   }
   throw new Error(`could not find a free name for ${name} in ${dir}`);
 }
@@ -148,6 +158,20 @@ function readLedger(projectDir: string): LedgerEntry[] {
     });
   }
   return out;
+}
+
+/**
+ * True when `source` sits directly in `mediaDirAbs`. Compares real paths so
+ * symlinked temp dirs (macOS /var → /private/var) and `..` segments can't
+ * fool it. A media dir that doesn't exist yet can't contain the file.
+ */
+function isDirectlyInMediaDir(source: string, mediaDirAbs: string): boolean {
+  if (!existsSync(mediaDirAbs)) return false;
+  try {
+    return realpathSync(dirname(source)) === realpathSync(mediaDirAbs);
+  } catch {
+    return false;
+  }
 }
 
 function resolveProject(projectDir: string): string | { error: string } {
@@ -218,7 +242,7 @@ export function register(server: McpServer, _store: DocumentStore): void {
 
       // Already downloaded straight into media/ under the requested name →
       // register in place instead of making a duplicate copy.
-      const inPlace = dirname(source) === mediaDirAbs && basename(source) === requested;
+      const inPlace = basename(source) === requested && isDirectlyInMediaDir(source, mediaDirAbs);
 
       let finalName: string;
       if (inPlace) {
@@ -255,7 +279,19 @@ export function register(server: McpServer, _store: DocumentStore): void {
         ...(forRefs.length > 0 ? { for: forRefs } : {}),
         ...(batch !== undefined ? { batch } : {}),
       };
-      writeNotesFile(notesPath, { frontmatter, body: SCAFFOLD_BODY });
+      try {
+        writeNotesFile(notesPath, { frontmatter, body: SCAFFOLD_BODY });
+      } catch (e) {
+        // Don't leave an unregistered copy behind. Never delete an in-place file.
+        if (!inPlace) {
+          try {
+            unlinkSync(destPath);
+          } catch {
+            // best effort — reported via the error below
+          }
+        }
+        return err(`failed to write sidecar ${notesPath}: ${(e as Error).message}`);
+      }
 
       const warnings: string[] = [];
       for (const parent of gen.parents ?? []) {
@@ -366,8 +402,9 @@ export function register(server: McpServer, _store: DocumentStore): void {
     "atelier_set_asset_status",
     "Set the review status of a media file (candidate | picked | rejected | final) in its sidecar. " +
       "`for` ADDS deliverable refs (deduped). With exclusive=true and status picked/final, every other " +
-      "entry in the same `batch` that shares any of this entry's `for` refs and is candidate/picked becomes " +
-      "rejected (returned in `rejected`). Optional `note` + `author` upserts that author's notes section. " +
+      "candidate/picked entry in the same `batch` whose `for` refs are ALL covered by this entry's refs " +
+      "becomes rejected (returned in `rejected`). An entry that shares some refs but also serves other " +
+      "deliverables keeps its status and is listed in `skipped` with the reason. Optional `note` + `author` upserts that author's notes section. " +
       "The sidecar must exist (register via atelier_register_generated, or scaffold with `atelier media note`).",
     {
       projectDir: z.string().describe("Absolute or cwd-relative project root"),
@@ -419,6 +456,7 @@ export function register(server: McpServer, _store: DocumentStore): void {
 
       const warnings: string[] = [];
       const rejected: string[] = [];
+      const skipped: Array<{ name: string; reason: string }> = [];
       if (exclusive === true) {
         if (typedStatus !== "picked" && typedStatus !== "final") {
           warnings.push(`exclusive only applies to picked/final — ignored for status "${typedStatus}"`);
@@ -433,7 +471,16 @@ export function register(server: McpServer, _store: DocumentStore): void {
             if (ofm === undefined) continue;
             if (ofm.batch !== frontmatter.batch) continue;
             if (ofm.status !== "candidate" && ofm.status !== "picked") continue;
-            if (!(ofm.for ?? []).some((ref) => forRefs.includes(ref))) continue;
+            const otherRefs = ofm.for ?? [];
+            if (!otherRefs.some((ref) => forRefs.includes(ref))) continue;
+            const uncovered = otherRefs.filter((ref) => !forRefs.includes(ref));
+            if (uncovered.length > 0) {
+              skipped.push({
+                name: other.name,
+                reason: `also a candidate for ${uncovered.join(", ")} — status left as ${ofm.status}`,
+              });
+              continue;
+            }
             writeNotesFile(other.notesPath, {
               frontmatter: { ...ofm, status: "rejected" },
               body: other.notes!.body,
@@ -451,6 +498,7 @@ export function register(server: McpServer, _store: DocumentStore): void {
         for: forRefs,
         ...(frontmatter.batch !== undefined ? { batch: frontmatter.batch } : {}),
         rejected,
+        skipped,
         ...(noteAction !== undefined ? { note_action: noteAction, author } : {}),
         ...(warnings.length > 0 ? { warnings } : {}),
       });

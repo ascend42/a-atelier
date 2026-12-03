@@ -12,16 +12,16 @@ Atelier still runs no image or video generator itself (TD-088). Claude runs Higg
 
 ### Added
 
-- **`atelier_register_generated`** (MCP) copies a generated file into the project's `media/` folder and writes its notes file with where it came from: tool, model, prompt, seed, job id, source URL, and the files it was made from (`parents`). You can also give the deliverable it is for (e.g. `episodes/012/thumbnail`) and a `batch` id that groups one generation run. It never overwrites a file: a name already in use gets `-2`, `-3`. A file already in `media/` that has no notes file is registered where it is.
+- **`atelier_register_generated`** (MCP) copies a generated file into the project's `media/` folder and writes its notes file with where it came from: tool, model, prompt, seed, job id, source URL, and the files it was made from (`parents`). You can also give the deliverable it is for (e.g. `episodes/012/thumbnail`) and a `batch` id that groups one generation run. It never overwrites a file: a name already in use (or held by a leftover notes file) gets `-2`, `-3`. A file already in `media/` that has no notes file is registered where it is.
 - **`atelier_list_media`** (MCP) lists a project's media with each file's status, deliverables, batch and generation details. It can filter by status, deliverable, batch, tool, kind or generated-only, and shows the variants made from each file.
-- **`atelier_set_asset_status`** (MCP) marks a file `candidate`, `picked`, `rejected` or `final`, adds deliverables, and can record a note. With `exclusive`, picking one candidate rejects the others from the same batch for the same deliverable.
+- **`atelier_set_asset_status`** (MCP) marks a file `candidate`, `picked`, `rejected` or `final`, adds deliverables, and can record a note. With `exclusive`, picking one candidate rejects the others from the same batch that were only up for the deliverables it covers. A candidate that is also up for another deliverable keeps its status and is listed in `skipped`.
 - **Media notes files have four new optional fields**: `generation`, `status`, `for` and `batch`. Older notes files are still valid.
 - **`atelier media list`** shows each file's status and the tool that generated it; `--json` includes `status`, `for`, `batch` and `generatedBy`.
 - **The `atelier-produce` and `atelier-design` skills** explain the flow: generate with the external tool, register each result, show the candidates, record the pick.
 
 ### Fixed
 
-- **Renaming a media file now moves its notes file too.** `atelier_rename_media` and the studio rename left `<file>.notes.md` under the old name, so the notes were no longer attached to the file. A rename also updates other notes files that list the renamed file in `parents`.
+- **Renaming a media file now moves its notes file too.** `atelier_rename_media` and the studio rename left `<file>.notes.md` under the old name, so the notes were no longer attached to the file. A rename also updates other notes files that list the renamed file in `parents`. A rename is refused if a notes file already exists under the new name.
 
 ## [1.0.6] — `@a-company/atelier` installs again
 
