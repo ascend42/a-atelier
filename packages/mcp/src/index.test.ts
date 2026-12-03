@@ -242,7 +242,7 @@ describe("MCP Tools", () => {
     const { tools } = await client.listTools();
     const schemaOf = (name: string) => tools.find((t) => t.name === name)!.inputSchema as any;
 
-    expect(tools).toHaveLength(75);
+    expect(tools).toHaveLength(78);
     expect(schemaOf("atelier_add_delta").required).toEqual(expect.arrayContaining(["from", "to"]));
     expect(schemaOf("atelier_define_preset").properties.deltas.items.required).toEqual(
       expect.arrayContaining(["from", "to"]),
@@ -367,7 +367,11 @@ describe("MCP Tools", () => {
     expect(toolNames).toContain("atelier_duplicate_doc");
     expect(toolNames).toContain("atelier_delete_doc");
     expect(toolNames).toContain("atelier_list_docs");
-    expect(toolNames).toHaveLength(75); // atelier_set_audio removed in v1.0; +6 v1.0 clip/slide tools; +1 atelier_rename_media (Slice C); +4 v1.0.x doc tools (Unit B)
+    // generated-asset ledger
+    expect(toolNames).toContain("atelier_register_generated");
+    expect(toolNames).toContain("atelier_list_media");
+    expect(toolNames).toContain("atelier_set_asset_status");
+    expect(toolNames).toHaveLength(78); // atelier_set_audio removed in v1.0; +6 v1.0 clip/slide tools; +1 atelier_rename_media (Slice C); +4 v1.0.x doc tools (Unit B); +3 generated-asset ledger
   });
 
   // ── Document tools ────────────────────────────────────────

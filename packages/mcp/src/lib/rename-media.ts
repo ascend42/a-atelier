@@ -18,10 +18,13 @@
 //   3. project.atelier: rewrite assets[*].src, layers[*].visual.src,
 //      timeline.tracks[*].clips[*].source via `recomputeTimeline`
 //   4. Warnings for DESIGN/SCRIPT/STORYBOARD.md references (no rewrite)
+//   5. media/<old>.notes.md → media/<new>.notes.md (file: rewritten) and other
+//      sidecars' generation.parents rewritten (#generated-asset-ledger)
 // Two-phase with rollback so a mid-op failure never leaves a half-renamed state.
 
 import {
   existsSync,
+  readdirSync,
   readFileSync,
   renameSync,
   writeFileSync,
@@ -30,6 +33,11 @@ import { extname, join, resolve } from "node:path";
 import type { AtelierDocument, Asset, Layer } from "@a-company/atelier-types";
 import { parseAtelier } from "@a-company/atelier-schema";
 import { recomputeTimeline } from "./timeline-ops.js";
+import {
+  MEDIA_NOTES_SUFFIX as NOTES_SUFFIX,
+  parseNotesText as parseNotes,
+  serializeNotes,
+} from "./media-notes-io.js";
 
 // ── Per-project mutex (Aegis Finding 3, TD-2026-05-27) ───────────────
 // In-process serialization keyed by resolved projectDir. Prevents two
@@ -60,6 +68,13 @@ export interface RenameMediaResult {
   layersUpdated: string[];
   timelineRegenerated: boolean;
   warnings: string[];
+  /** True iff the media file's `<file>.notes.md` sidecar was moved with it. */
+  notesRenamed: boolean;
+  /**
+   * Media basenames whose sidecar `generation.parents` referenced the old
+   * basename and were rewritten (reported, not written, on dryRun).
+   */
+  parentsUpdated: string[];
 }
 
 function readAtelierDoc(absPath: string): AtelierDocument {
@@ -173,6 +188,8 @@ export async function renameMedia(opts: RenameMediaOptions): Promise<RenameMedia
       layersUpdated: [],
       timelineRegenerated: false,
       warnings: [],
+      notesRenamed: false,
+      parentsUpdated: [],
     };
   }
 
@@ -226,6 +243,9 @@ async function renameMediaImpl(
   const timelineRegenerated = hadTimeline || hasTimelineAfter;
 
   const warnings = scanArtifactsForOldBasename(projectDir, oldBasename);
+  // Sidecar cascade — staged now so a destination-sidecar clash throws
+  // before any disk write.
+  const sidecarStage = stageSidecarRename(mediaDir, oldBasename, newBasename);
 
   if (dryRun === true) {
     return {
@@ -235,6 +255,9 @@ async function renameMediaImpl(
       layersUpdated: walked.layersUpdated,
       timelineRegenerated: false,
       warnings,
+      // Dry run: report whether the sidecar move WOULD happen.
+      notesRenamed: sidecarStage.move !== null,
+      parentsUpdated: sidecarStage.parentsUpdated,
     };
   }
 
@@ -275,9 +298,34 @@ async function renameMediaImpl(
     }
   }
 
+  // Sidecars: move this file's notes + rewrite other sidecars' parents.
+  let undoSidecars: () => void = () => {};
+  try {
+    undoSidecars = applySidecarStage(sidecarStage);
+  } catch (err) {
+    if (transcriptRenamed) {
+      try {
+        renameSync(transcriptNewAbs, transcriptOldAbs);
+      } catch (rbErr) {
+        console.error(
+          `renameMedia: CRITICAL — rollback of transcript rename failed: ${rbErr instanceof Error ? rbErr.message : String(rbErr)}`,
+        );
+      }
+    }
+    try {
+      renameSync(mediaNewAbs, mediaOldAbs);
+    } catch (rbErr) {
+      console.error(
+        `renameMedia: CRITICAL — rollback of media rename failed: ${rbErr instanceof Error ? rbErr.message : String(rbErr)}`,
+      );
+    }
+    throw err;
+  }
+
   try {
     writeFileSync(docPath, JSON.stringify(newDoc, null, 2), "utf-8");
   } catch (err) {
+    undoSidecars();
     if (transcriptRenamed) {
       try {
         renameSync(transcriptNewAbs, transcriptOldAbs);
@@ -308,7 +356,139 @@ async function renameMediaImpl(
     layersUpdated: walked.layersUpdated,
     timelineRegenerated,
     warnings,
+    notesRenamed: sidecarStage.move !== null,
+    parentsUpdated: sidecarStage.parentsUpdated,
   };
+}
+
+// ── Sidecar cascade (#generated-asset-ledger) ────────────────────────
+// A media rename also moves its `<file>.notes.md` sidecar (rewriting the
+// `file:` field) and rewrites `generation.parents` entries in every OTHER
+// sidecar that names the old basename, so the generated-asset ledger's
+// parent → child links survive. Malformed sidecars are left untouched.
+
+/** One staged sidecar content rewrite. */
+interface SidecarRewrite {
+  /** Media basename the sidecar belongs to (post-rename name for the moved one). */
+  name: string;
+  /** Absolute sidecar path (post-move path for the moved one). */
+  path: string;
+  original: string;
+  updated: string;
+}
+
+/** Everything the sidecar cascade will do, computed without touching disk. */
+export interface SidecarRenameStage {
+  /** Present when the renamed media has a sidecar to move. */
+  move: { from: string; to: string } | null;
+  /** Content rewrites (the moved sidecar's `file:` + other sidecars' parents). */
+  rewrites: SidecarRewrite[];
+  /** Basenames of OTHER media whose sidecar `generation.parents` changes. */
+  parentsUpdated: string[];
+}
+
+export function stageSidecarRename(
+  mediaDir: string,
+  oldBasename: string,
+  newBasename: string,
+): SidecarRenameStage {
+  const from = join(mediaDir, `${oldBasename}${NOTES_SUFFIX}`);
+  const to = join(mediaDir, `${newBasename}${NOTES_SUFFIX}`);
+  const stage: SidecarRenameStage = { move: null, rewrites: [], parentsUpdated: [] };
+
+  // Refuse whenever the destination sidecar exists — even when the renamed
+  // file has no sidecar of its own, an orphaned `<new>.notes.md` would
+  // otherwise silently attach itself to the renamed file.
+  if (existsSync(to)) {
+    throw new Error(`renameMedia: destination file already exists: ${to}`);
+  }
+
+  if (existsSync(from)) {
+    stage.move = { from, to };
+    let original: string;
+    try {
+      original = readFileSync(from, "utf-8");
+    } catch (err) {
+      throw new Error(
+        `renameMedia: cannot read notes sidecar ${from}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    const notes = parseNotes(original);
+    if (notes !== null && notes.frontmatter.file !== newBasename) {
+      stage.rewrites.push({
+        name: newBasename,
+        path: to,
+        original,
+        updated: serializeNotes({ ...notes, frontmatter: { ...notes.frontmatter, file: newBasename } }),
+      });
+    }
+  }
+
+  for (const entry of readdirSync(mediaDir).sort()) {
+    if (!entry.endsWith(NOTES_SUFFIX)) continue;
+    const path = join(mediaDir, entry);
+    if (path === from) continue;
+    let original: string;
+    try {
+      original = readFileSync(path, "utf-8");
+    } catch {
+      continue;
+    }
+    const notes = parseNotes(original);
+    const parents = notes?.frontmatter.generation?.parents;
+    if (notes === null || parents === undefined || !parents.includes(oldBasename)) continue;
+    const rewritten = Array.from(new Set(parents.map((p) => (p === oldBasename ? newBasename : p))));
+    stage.rewrites.push({
+      name: entry.slice(0, -NOTES_SUFFIX.length),
+      path,
+      original,
+      updated: serializeNotes({
+        ...notes,
+        frontmatter: {
+          ...notes.frontmatter,
+          generation: { ...notes.frontmatter.generation!, parents: rewritten },
+        },
+      }),
+    });
+    stage.parentsUpdated.push(entry.slice(0, -NOTES_SUFFIX.length));
+  }
+  return stage;
+}
+
+/**
+ * Apply a staged sidecar cascade. Returns an undo function. If a step fails
+ * part-way, the steps already applied are undone before the error is rethrown.
+ */
+function applySidecarStage(stage: SidecarRenameStage): () => void {
+  const undo: Array<() => void> = [];
+  const runUndo = () => {
+    for (const fn of undo.reverse()) {
+      try {
+        fn();
+      } catch (rbErr) {
+        console.error(
+          `renameMedia: CRITICAL — rollback of sidecar change failed: ${rbErr instanceof Error ? rbErr.message : String(rbErr)}`,
+        );
+      }
+    }
+  };
+  try {
+    if (stage.move) {
+      const { from, to } = stage.move;
+      renameSync(from, to);
+      undo.push(() => renameSync(to, from));
+    }
+    for (const rw of stage.rewrites) {
+      writeFileSync(rw.path, rw.updated, "utf-8");
+      undo.push(() => writeFileSync(rw.path, rw.original, "utf-8"));
+    }
+  } catch (err) {
+    runUndo();
+    throw new Error(
+      `renameMedia: failed to update notes sidecars: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  return runUndo;
 }
 
 /**

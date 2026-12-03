@@ -475,5 +475,103 @@ describe("renameMedia — public API", () => {
   });
 });
 
+describe("renameMedia — notes sidecars (#generated-asset-ledger)", () => {
+  let projectDir: string;
+  afterEach(() => {
+    if (projectDir && existsSync(projectDir)) {
+      rmSync(projectDir, { recursive: true, force: true });
+    }
+  });
+
+  const sidecar = (file: string, extra = "") =>
+    `---\nfile: ${file}\nadded: 2026-12-01T00:00:00.000Z\nadded_by: t\ntags: []\n${extra}---\n\n## Creator notes\nkeep\n`;
+
+  function seed(): string {
+    const dir = setupProject({ oldBasename: "ref.png" });
+    writeFileSync(join(dir, "media", "ref.png.notes.md"), sidecar("ref.png", "status: picked\n"));
+    writeFileSync(join(dir, "media", "child.png"), "c");
+    writeFileSync(
+      join(dir, "media", "child.png.notes.md"),
+      sidecar("child.png", "generation:\n  tool: higgsfield\n  parents:\n    - ref.png\n    - other.png\n"),
+    );
+    writeFileSync(join(dir, "media", "broken.png.notes.md"), "---\nnot: [valid\n---\nref.png\n");
+    return dir;
+  }
+
+  it("moves the sidecar (file: rewritten) and rewrites other sidecars' parents", async () => {
+    projectDir = seed();
+    const result = await renameMedia({ projectDir, oldBasename: "ref.png", newBasename: "brand.png" });
+    expect(result.notesRenamed).toBe(true);
+    expect(result.parentsUpdated).toEqual(["child.png"]);
+    expect(existsSync(join(projectDir, "media", "ref.png.notes.md"))).toBe(false);
+    const moved = readFileSync(join(projectDir, "media", "brand.png.notes.md"), "utf-8");
+    expect(moved).toContain("file: brand.png");
+    expect(moved).toContain("status: picked");
+    expect(moved).toContain("## Creator notes\nkeep");
+    const child = readFileSync(join(projectDir, "media", "child.png.notes.md"), "utf-8");
+    expect(child).toMatch(/parents:\n\s+- brand.png\n\s+- other.png/);
+    // Malformed sidecars are left byte-for-byte untouched.
+    expect(readFileSync(join(projectDir, "media", "broken.png.notes.md"), "utf-8")).toContain("ref.png");
+  });
+
+  it("dryRun reports notesRenamed for a staged sidecar move, touching nothing", async () => {
+    projectDir = seed();
+    const result = await renameMedia({ projectDir, oldBasename: "ref.png", newBasename: "brand.png", dryRun: true });
+    expect(result.notesRenamed).toBe(true);
+    expect(result.parentsUpdated).toEqual(["child.png"]);
+    expect(existsSync(join(projectDir, "media", "ref.png.notes.md"))).toBe(true);
+    expect(existsSync(join(projectDir, "media", "brand.png.notes.md"))).toBe(false);
+  });
+
+  it("refuses when an orphaned destination sidecar exists, even without a source sidecar", async () => {
+    projectDir = setupProject({ oldBasename: "plain.mov" });
+    writeFileSync(join(projectDir, "media", "p2.mov.notes.md"), "orphan");
+    await expect(
+      renameMedia({ projectDir, oldBasename: "plain.mov", newBasename: "p2.mov" }),
+    ).rejects.toThrow(/destination file already exists/);
+    expect(existsSync(join(projectDir, "media", "plain.mov"))).toBe(true);
+    expect(existsSync(join(projectDir, "media", "p2.mov"))).toBe(false);
+  });
+
+  it("refuses with a clear error when the source sidecar cannot be read", async () => {
+    projectDir = setupProject({ oldBasename: "plain.mov" });
+    mkdirSync(join(projectDir, "media", "plain.mov.notes.md")); // EISDIR on read
+    await expect(
+      renameMedia({ projectDir, oldBasename: "plain.mov", newBasename: "p2.mov" }),
+    ).rejects.toThrow(/cannot read notes sidecar/);
+    expect(existsSync(join(projectDir, "media", "plain.mov"))).toBe(true);
+  });
+
+  it("no sidecar → notesRenamed false, still renames", async () => {
+    projectDir = setupProject({ oldBasename: "plain.mov" });
+    const result = await renameMedia({ projectDir, oldBasename: "plain.mov", newBasename: "p2.mov" });
+    expect(result.notesRenamed).toBe(false);
+    expect(result.parentsUpdated).toEqual([]);
+    expect(existsSync(join(projectDir, "media", "p2.mov"))).toBe(true);
+  });
+
+  it("doc write failure rolls the sidecar move + parents rewrite back", async () => {
+    projectDir = seed();
+    const childBefore = readFileSync(join(projectDir, "media", "child.png.notes.md"), "utf-8");
+    chmodSync(join(projectDir, "project.atelier"), 0o444);
+    chmodSync(projectDir, 0o555);
+    let threw = false;
+    try {
+      await renameMedia({ projectDir, oldBasename: "ref.png", newBasename: "brand.png" });
+    } catch {
+      threw = true;
+    } finally {
+      chmodSync(projectDir, 0o755);
+      chmodSync(join(projectDir, "project.atelier"), 0o644);
+    }
+    expect(threw).toBe(true);
+    expect(existsSync(join(projectDir, "media", "ref.png"))).toBe(true);
+    expect(existsSync(join(projectDir, "media", "ref.png.notes.md"))).toBe(true);
+    expect(existsSync(join(projectDir, "media", "brand.png.notes.md"))).toBe(false);
+    expect(readFileSync(join(projectDir, "media", "ref.png.notes.md"), "utf-8")).toContain("file: ref.png");
+    expect(readFileSync(join(projectDir, "media", "child.png.notes.md"), "utf-8")).toBe(childBefore);
+  });
+});
+
 // Defensive: keep beforeEach referenced so the harness doesn't tree-shake it.
 void beforeEach;

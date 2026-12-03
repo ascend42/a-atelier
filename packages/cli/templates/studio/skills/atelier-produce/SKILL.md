@@ -184,6 +184,29 @@ Produce `projects/<series>/PLAN.md`: the per-episode deliverable map by
 platform (from the kit, or from a quick platform-mix board if no kit),
 cadence, the recording spec, and what's automated vs. checkpointed.
 
+## External generators (Higgsfield etc.)
+
+When a board or episode step uses an external media generator (the
+Higgsfield MCP, fal, or similar), Atelier only keeps the record. It never
+calls the generator, and it never gets the generator's credentials.
+
+1. Generate with the external tool yourself.
+2. Download each output to a temp dir (e.g. `curl -L -o <tmp>/<name> <url>`).
+3. Register each one with `atelier_register_generated`: `projectDir`, the
+   downloaded `file`, full provenance in `generation` (`tool`, `model`,
+   `prompt`, `seed`, `params`, `source_url`, `job_id`, `generated_at`),
+   the deliverable in `for` (e.g. `episodes/012-guest/thumbnail`,
+   `kit/intro-card`), and one shared `batch` for every output of the run.
+4. When iterating on an earlier output or feeding in a reference, list
+   those media basenames in `generation.parents`.
+5. Show the candidates to the creator (`atelier_list_media` with `batch`
+   or `for` finds them).
+6. Record the pick with `atelier_set_asset_status` (`status: picked`, or
+   `final` once locked, with `exclusive: true` so the rest of the batch for
+   that deliverable becomes `rejected`; candidates also up for another
+   deliverable come back in `skipped` and keep their status). Put the
+   creator's reason in `note` with `author: creator`, verbatim.
+
 ## Rules
 
 - Real material in every reference; placeholders are labeled.

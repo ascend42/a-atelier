@@ -25,6 +25,7 @@ import { register as registerImportImageTools } from "./tools/import-images.js";
 import { register as registerMindMapTools } from "./tools/mind-map.js";
 import { register as registerEffectiveTranscriptTools } from "./tools/effective-transcript.js";
 import { register as registerMediaNotesTools } from "./tools/media-notes.js";
+import { register as registerGeneratedAssetTools } from "./tools/generated-assets.js";
 // ── v1.0 clip tools ──────
 import { register as registerClipTools } from "./tools/clips.js";
 // ── v1.0 rename-media tool ──────
@@ -75,6 +76,7 @@ export { register as registerOverlayTools } from "./tools/overlays.js";
 export { register as registerRecipeTools } from "./tools/recipes.js";
 export { register as registerImportImageTools } from "./tools/import-images.js";
 export { register as registerMindMapTools } from "./tools/mind-map.js";
+export { register as registerGeneratedAssetTools } from "./tools/generated-assets.js";
 // ── v1.0 clip tools ──────
 export {
   register as registerClipTools,
@@ -128,6 +130,7 @@ export function createServer(
   registerMindMapTools(server, store);
   registerEffectiveTranscriptTools(server, store);
   registerMediaNotesTools(server, store);
+  registerGeneratedAssetTools(server, store);
   // ── v1.0 clip tools ──────
   registerClipTools(server, store);
   // ── v1.0 rename-media tool ──────

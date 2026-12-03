@@ -34,6 +34,10 @@ components:
     description: parseAtelier (YAML to validated doc) and serializeAtelier (doc to YAML)
     file: src/parse.ts
     tags: [parsing, yaml]
+  '#media-notes-schema':
+    description: 'MediaNotesFrontmatterSchema (strict) for <file>.notes.md sidecars — file/added/added_by/tags/constraints, plus the optional #generated-asset-ledger fields: generation (MediaGenerationSchema, strict — tool required; model, prompt, negative_prompt, seed string|number, params record, source_url, job_id, parents basenames, generated_at), status (MediaAssetStatusSchema candidate|picked|rejected|final), for (deliverable refs), batch. All new fields optional so pre-ledger sidecars still parse. Also MediaNotesAuthorSchema + MEDIA_NOTES_HEADINGS.'
+    file: src/media-notes.ts
+    tags: [validation, schema, media, generated-assets]
   '#workspace-schema':
     description: 'WorkspaceManifestSchema — Zod schema for `workspace.atelier`, the YAML manifest at the root of an Atelier workspace (a layer above Project that holds multiple content Projects with shared creator-level config). Fields: version (literal "1.0"), name (display, default basename(dir) at create time), created (ISO 8601), default_mode (ambient|explicit — inherited by new projects via `atelier init`), projects? (advisory relative subdir names; on-disk truth wins — `listProjects` refreshes), description?. .strict() — unknown keys are hard errors so authoring typos surface at validate time, matching the recipe-schema posture. workspace.atelier is intentionally YAML (distinguishes it from project.atelier which is JSON) and shares the .atelier extension as a family marker; the two never collide in a single directory.'
     file: src/workspace.ts

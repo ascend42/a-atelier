@@ -47,8 +47,22 @@ export function notesPathFor(mediaAbsPath: string): string {
  */
 export function readMediaNotes(notesPath: string): MediaNotes | null {
   if (!existsSync(notesPath)) return null;
+  let raw: string;
+  try {
+    raw = readFileSync(notesPath, "utf-8");
+  } catch {
+    // Unreadable (permissions, a directory named *.notes.md, ...) counts as
+    // missing / malformed — listing must never crash on a bad sidecar.
+    return null;
+  }
+  return parseMediaNotesText(raw);
+}
 
-  const raw = readFileSync(notesPath, "utf-8");
+/**
+ * Parse sidecar text (frontmatter + body). Returns `null` when the
+ * frontmatter is missing, unparseable, or fails the Zod schema. Pure.
+ */
+export function parseMediaNotesText(raw: string): MediaNotes | null {
   const split = splitFrontmatter(raw);
   if (split === null) return null;
 
@@ -73,10 +87,14 @@ export function readMediaNotes(notesPath: string): MediaNotes | null {
  * shape; the body is written verbatim (trailing newline ensured).
  */
 export function writeMediaNotes(notesPath: string, notes: MediaNotes): void {
+  writeFileSync(notesPath, serializeMediaNotes(notes), "utf-8");
+}
+
+/** Serialize to the canonical `---\n<yaml>---\n\n<body>` shape. Pure. */
+export function serializeMediaNotes(notes: MediaNotes): string {
   const yamlText = stringifyYaml(notes.frontmatter);
   const body = notes.body.endsWith("\n") ? notes.body : `${notes.body}\n`;
-  const content = `---\n${yamlText}---\n\n${body}`;
-  writeFileSync(notesPath, content, "utf-8");
+  return `---\n${yamlText}---\n\n${body}`;
 }
 
 /**
