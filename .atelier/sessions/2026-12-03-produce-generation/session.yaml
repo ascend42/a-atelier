@@ -1,0 +1,1333 @@
+id: 2026-12-03-produce-generation
+verb: direct
+scope: "Goals-first atelier produce: goals conversation -> pieces of content (what/how/why, incl.
+  generation) -> process -> next step"
+depth: deep
+surface: terminal
+mode: overhaul
+read: "The generation layer of atelier produce, for a solo creator running a content series with
+  Claude; used every episode and once per series kit; a producer's working desk — quick decisions,
+  real assets in view, cost and provenance always visible."
+change: redesign
+baseline:
+  - "produce SKILL.md has one generic 'External generators' section; no kit or episode step mentions
+    generation"
+  - "content-studio-plan open question: 'compose from real frames only, or allow generated imagery
+    (and where's the line)?'"
+known:
+  - {
+      what: "Atelier never calls generators; agent runs Higgsfield CLI and registers outputs",
+      evidence: decision,
+      from: "TD-088, CHANGELOG 1.1.0"
+    }
+  - {
+      what: "ledger tools exist: register_generated / list_media / set_asset_status (exclusive per
+        batch+for)",
+      evidence: shipped,
+      from: "@a-company/atelier 1.1.0"
+    }
+  - {
+      what: "creator wants to approve each generation with its credit cost quoted",
+      evidence: stated,
+      from: "creator, 2026-12-03"
+    }
+  - {
+      what: "Higgsfield CLI can quote cost before running (`higgsfield generate cost`) and has its own
+        remote projects/folders",
+      evidence: observed,
+      from: "higgsfield --help 1.2.3"
+    }
+  - {
+      what: "creator is unsure what the flow should look like",
+      evidence: stated,
+      from: "creator, 2026-12-03"
+    }
+assumed:
+  - {
+      what: "creator works mostly in the terminal with Claude, opening HTML pages when shown",
+      check: "ask during candidate-review board"
+    }
+  - {
+      what: "Lite plan budget (100 credits) is typical for early series",
+      check: "ask on budget board"
+    }
+flow:
+  person: "solo creator producing a series with Claude"
+  goal: "get the right asset for a deliverable without losing track of cost or provenance"
+  steps:
+    [
+      kit sets policy,
+      episode step needs asset,
+      options shown (real-frame + generated),
+      cost approved,
+      generations return,
+      compare candidates for that deliverable,
+      pick or iterate,
+      package collects finals + flags disclosure
+    ]
+  failure_points: [ unclear cost, candidates mixed across deliverables, generated asset shipped without disclosure ]
+example_series: "Atelier itself (brand kit .atelier/brand)"
+started: 2026-12-03T16:45:00Z
+boards:
+  - id: generation-policy
+    owner: Patrick + Lux
+    status: decided
+    question: "Where's the default line between real frames and generated imagery?"
+    testing: "only where the line falls, per deliverable; kit layout, models and cost come on later boards"
+    fidelity: structure
+    now: "SKILL.md 'External generators' says how to register an output but not when generation is
+      allowed; content-studio-plan leaves it open ('compose from real frames only, or allow
+      generated imagery (and where's the line)?')"
+    options:
+      - id: backdrop-line
+        label: Real subject, generated surroundings
+        description: "People, screens and claims always come from real frames. Generation may make only
+          what's behind or around them (backdrops, plates, textures, B-roll environments)."
+        recommended: true
+        why: "The thumbnail stays truthful to the episode (a real face, a real screen, a real moment),
+          generation does the one thing real frames can't, and disclosure stays easy to state."
+        axis: { line_drawn_on: "what the generated pixels depict" }
+        writes:
+          series-kit.yaml: |
+            generation:
+              line: backdrop
+              never: [people, screens-or-ui, brand-marks, claims, text]
+              per_deliverable: { thumbnail: backdrop, quote_card: backdrop, podcast_art: backdrop, short_broll: backdrop, intro: none, end_card: none, lower_third: none, captions: none, master: none }
+        facets: [ what-may-be-generated, per-deliverable-table, never-list ]
+        tradeoff: "gains truth and easy disclosure; gives up fully generated hero images and fixing a weak
+          real frame by regenerating it"
+        assumes:
+          [
+            "the creator's recordings include usable thumbnail moments (recording-spec
+              thumbnail_moments)"
+          ]
+        concerns:
+          - "Mika: compositing a real cut-out over a generated plate needs a clean matte; the
+            higgsfield-youtube-thumbnail skill's 'background replacement only' edit takes the real
+            frame as its only input, which avoids a hand-cut matte. Edge quality is judged by eye
+            and marked that way in CHECKLIST.md."
+      - id: deliverable-line
+        label: Draw it per deliverable
+        description: "Some deliverables may be fully generated (thumbnail, quote-card art, podcast art,
+          B-roll); the master, shorts, captions and cards stay real or template-built."
+        axis: { line_drawn_on: "deliverable type" }
+        writes:
+          series-kit.yaml: |
+            generation:
+              line: per-deliverable
+              per_deliverable: { thumbnail: allowed, quote_card: allowed, podcast_art: allowed, short_broll: allowed, intro: none, end_card: none, master: none, shorts: none }
+        facets: [ per-deliverable-table, allowed-vs-default ]
+        tradeoff: "gains freedom where the stakes are lowest; gives up any rule about what a generated
+          thumbnail may depict, so a generated face or invented screen can reach the feed"
+        assumes: []
+        concerns:
+          - "Mika: with no content rule, a generated thumbnail can show a UI Atelier doesn't have;
+            the thumbnail skill's own 'never invent claims, screenshots' rule becomes the only
+            guard."
+      - id: sketch-line
+        label: Generate to explore, ship real
+        description: "Generated images are only concept sketches in kit sessions and at the thumbnail
+          checkpoint. Every final asset is rebuilt from real frames and templates."
+        axis: { line_drawn_on: "stage (explore vs ship)" }
+        writes:
+          series-kit.yaml: |
+            generation:
+              line: explore-only
+              ships: false
+              uses: [kit-reference, thumbnail-concept]
+        facets: [ where-sketches-are-used ]
+        tradeoff: "gains a package with zero generated pixels and no disclosure duty; gives up generated
+          backdrops, and spends credits on images that never ship"
+        assumes: []
+        concerns: []
+      - id: open-disclosed
+        label: Anything, if disclosed
+        description: "Any deliverable may be generated, the host included (via Soul ID), as long as the
+          package declares it."
+        cut_candidate: true
+        axis: { line_drawn_on: "disclosure only" }
+        writes:
+          series-kit.yaml: "generation: { line: open, disclosure: required }"
+        facets: [ identity-allowed ]
+        tradeoff: "gains the most reach for the generator; gives up the truthful-thumbnail guarantee and
+          puts all the weight on platform labels Atelier can't set"
+        assumes: []
+        concerns:
+          - "Mika: the Atelier mark must never be regenerated. brand.yaml misuse: accent only on the
+            arc, no container, the arc never past the legs, and round 1 was hand-drawn with no image
+            model. A model redraw of the compass breaks all three."
+    reference_spec: >-
+      One page, refs/generation-policy.html, for a real Atelier episode: '001 Finding the mark' (the
+      2026-10-23 brand session). It has one row per deliverable (thumbnail, quote card, podcast art,
+      short B-roll, intro, end card, lower-third, master) and one column per option. Each cell is a
+      real composite: frames from .atelier/brand/motion/reveal.mp4 (3.8 s) and round-1 board mocks
+      (refs/round-1-board/a-compass.svg etc.). Zones the option would generate are drawn as ruled
+      hatching labelled 'generated here' and are not rendered; nothing is sent to Higgsfield. Pull
+      quote for the quote-card row: 'An A built from a tool holds up' (round 1 note). Paper #f6f3ee,
+      ink #1d1c1a, vermilion only on the compass arc. Rows are divided by rules, not cards.
+    references_rendered: [ backdrop-line, deliverable-line, sketch-line ]
+    reference_file: refs/generation-policy.html
+    decision:
+      decided_by: creator
+      choice: no-default-line
+      note_verbatim: people should be able to decide what and if anything should be generated, no hard set
+        rules by default
+      problem: where generation is allowed differs per creator and series; any preset line imposes Atelier
+        taste on that choice
+      tradeoff: gains creator control and fits any series; gives up a safe default, so the kit must always
+        ask and disclosure varies per series
+      implies:
+        - kit-generation must ask per deliverable with nothing pre-filled
+        - brand misuse rules in brand.yaml (e.g. the mark is never redrawn) still apply as brand
+          rules, not as a generation policy
+
+  - id: kit-generation
+    owner: Patrick + Lux
+    status: decided
+    depends_on: [ generation-policy ]
+    question: "Where does generation get decided in the kit session, and what does series-kit.yaml record?"
+    testing: "where these decisions live and what they record; episode behaviour comes later"
+    fidelity: structure
+    now: "kit-boards.md has 14 boards and none mention generation; series-kit.yaml has no generation
+      block"
+    options:
+      - id: generation-board
+        label: One Generation board, after recording-spec
+        description: "A new board runs before the visual boards. It asks, for each deliverable in the
+          platform mix, whether anything may be generated and what (nothing pre-filled), then style,
+          models and the remote project, and hands identity and budget to their boards. The visual
+          boards read it."
+        recommended: true
+        why: "With no default line (board 1), every series has to be asked; one board asks it once, in one
+          place, and every later visual board can show what the answers allow without asking again."
+        axis: { decided_where: "one dedicated board, before visuals" }
+        writes:
+          kit-boards.md: "new '## generation — Patrick + Lux' between recording-spec and intro-card"
+          series-kit.yaml: |
+            generation:
+              per_deliverable: {...}   # asked per deliverable, nothing pre-filled (board 1: no-default-line)
+              brand_rules: [mark-never-redrawn]   # from brand.yaml misuse, applied as brand rules
+              tool: { name: higgsfield, cli: "1.2.3" }
+              models: { image: gpt_image_2_6, thumbnail: nano_banana_pro, edit: seedream_v5_pro, broll: seedance_2_5 }
+              style_anchors: [media/kit-anchor-paper-north-light.png]   # registered, for: kit/generation-anchor, status final
+              prompt_frame: "flat paper ground #f6f3ee, north-light studio, ink #1d1c1a, no text, no logos"
+              identity: <from identity board>
+              budget: <from budget board>
+              remote_project: "atelier/<series>"   # higgsfield project; episodes as folders
+          ledger: "style anchors registered with for: kit/generation-anchor"
+        facets: [ models, style-anchors, prompt-frame, remote-project-mirroring ]
+        tradeoff: "gains one source of truth; adds one board to a 14-board kit"
+        assumes: []
+        concerns: []
+      - id: folded-facets
+        label: A generation facet on each visual board
+        description: "No new board. thumbnail-system, quote-cards, short-form and podcast art each gain a
+          'generated part' facet, and the kit records it on each template."
+        axis: { decided_where: "spread across existing boards" }
+        writes:
+          series-kit.yaml: "templates.thumbnail.generation: {...}, templates.quote_card.generation: {...}"
+        facets: [ per-template-generation ]
+        tradeoff: "gains the decision sitting next to the look it affects; gives up a single budget or
+          identity answer (each board re-asks, or one board owns it by accident)"
+        assumes: []
+        concerns:
+          - "Mika: budget and identity have no natural home board; they'd end up duplicated or
+            orphaned."
+      - id: learn-from-first
+        label: Decide as you go
+        description: "The kit asks only whether generation is wanted at all. Each deliverable is asked the
+          first time it comes up in an episode, and the answer (with the model and style of the
+          pick) is written back to the kit once the creator confirms."
+        axis: { decided_when: "first use, written back" }
+        writes:
+          series-kit.yaml: "generation: { wanted: maybe, per_deliverable: {}, learned_from: [episodes/001-*/] }"
+          SKILL.md: "episode step writes picked generation params back to series-kit.yaml (confirmed by the
+            creator)"
+        facets: [ write-back-confirmation ]
+        tradeoff: "gains decisions made on real candidates; gives up a predictable first episode, and the
+          kit changes after it was 'done'"
+        assumes: []
+        concerns:
+          - "Mika: kit-written-from-run breaks 'never re-ask kit questions' unless the write-back is
+            shown as a one-board reopen."
+    mika_note: "Deep references on this board would need real generated samples, so they spend credits.
+      They are quoted and approved like any other run, and a Quick reference never generates."
+    reference_spec: >-
+      refs/kit-generation.html shows the kit-session board order as a vertical ruled list
+      (series-intent through guest-kit). Each option marks where generation is decided: one inserted
+      board, a facet tick on four boards, or a write-back arrow from episode 001. Beside it is the
+      series-kit.yaml block each option would write, for the Atelier series, with real values
+      (models from higgsfield-generate defaults, prompt frame from brand.yaml colors, remote project
+      'atelier/build-log'). No generated sample; the style-anchor slot shows a reveal.mp4 frame
+      labelled 'real frame standing in for an anchor'.
+    references_rendered: [ generation-board, folded-facets, learn-from-first ]
+    reference_file: refs/kit-generation.html
+    reference_note: "Sample answers are written by Luna for Atelier's own series and labelled as such;
+      platform mix assumed (YouTube, Shorts, LinkedIn, X, newsletter; no guests)."
+    decision:
+      decided_by: creator
+      choice: goal-led-process
+      note_verbatim: the point of the producer via atelier when someoen invokes it is that it should ask
+        them what the goals are and continue to build out what that process is and what pieces of
+        content are to be generated / how / why etc and work through what that process is and then
+        figure out where to go from there
+      problem: a fixed board list (and a fixed Generation board) decides the shape of the process before
+        the creator has said what they are trying to achieve
+      tradeoff: gains a process built from the creator goals, with generation raised only where a piece
+        needs it; gives up a predictable fixed kit order
+      implies:
+        - "rescope: the produce kickoff becomes a goals-first conversation that derives the pieces
+          of content, how each is made and why"
+        - generation questions (identity, budget, models) are asked in context of a piece, not as a
+          standalone board
+
+  - id: identity
+    owner: Patrick + Lux
+    status: folded
+    depends_on: [ generation-policy, kit-generation ]
+    question: "When and how does the kit ask about the host's likeness, and what does it record?"
+    testing: "when the likeness question is asked and what's recorded; no source is a series default
+      (board 1: no-default-line). Guests are covered by one rule on every option"
+    fidelity: structure
+    now: "Nothing recorded. higgsfield-youtube-thumbnail asks per run whether to use the user, another
+      person, or a generic generated character."
+    shared_rule: "Guests are never generated or edited without the guest's written OK, recorded in
+      episode.yaml."
+    options:
+      - id: ask-in-kit
+        label: Ask in the kit, per likeness source
+        description: "The kit asks once which likeness sources the host allows, none ticked: real frames
+          only, edits of an approved real frame, a trained Soul ID. Consent is recorded for anything
+          generated. Asked only if some deliverable is open to generation."
+        recommended: true
+        why: "The creator decides once with every source in view; episodes then never stop to ask about the
+          host's face, and consent sits in the kit next to the answer."
+        axis: { asked_when: "kit, all sources at once" }
+        writes:
+          series-kit.yaml: "generation.identity: { host: { sources: [<creator's picks>], consent: { by, date }
+            }, guests: per-episode-written-ok }"
+        facets: [ sources-offered, consent-record ]
+        tradeoff: "gains one decision and a consent record; gives up deciding with a real thumbnail in front
+          of you"
+        assumes: []
+        concerns:
+          - "Mika: an expression or background edit of a real frame is still a generated likeness;
+            disclosure (board 7) must count it the same as a Soul ID image."
+      - id: ask-at-use
+        label: Ask at the checkpoint, each time
+        description: "The kit records nothing about likeness. When a generation would include the host, the
+          checkpoint asks which source to use for this one (as higgsfield-youtube-thumbnail already
+          does)."
+        axis: { asked_when: "each use, at the checkpoint" }
+        writes:
+          SKILL.md: "steps 6/8 ask the likeness source before any generation that includes a person"
+          episode.yaml: "steps.thumbnail.identity: { source, consent }"
+        facets: [ remember-last-answer ]
+        tradeoff: "gains a decision made on the real candidate; gives up a series-level consent record, and
+          asks the same question every episode"
+        assumes: []
+        concerns: []
+      - id: soul-id
+        label: Ask in the kit and set up Soul ID there
+        description: "Like ask-in-kit, but if the creator allows a trained identity, the kit trains the Soul
+          Character on the spot from 5–20 host photos (quoted first), so episode 1 can use it."
+        axis: { asked_when: "kit, with setup run in the kit" }
+        writes:
+          series-kit.yaml: "generation.identity: { host: soul-id, soul_name: <name>, variant: soul-2, consent:
+            { by: host, date: ... }, permitted: [thumbnail-still] }"
+        facets: [ variant, permitted-uses, consent-record ]
+        tradeoff: "gains a ready identity before episode 1; gives up a lighter kit (a training job and a
+          face model held by Higgsfield, set up before it's needed)"
+        assumes: []
+        concerns:
+          - "Mika: Soul training needs a paid plan (Basic+) per higgsfield-soul-id. Whether Lite
+            qualifies is not verified (verify: true). How to delete a Soul is undocumented in the
+            skill (verify: true)."
+    reference_spec: >-
+      refs/identity.html shows, per option, the exact questions asked and when (kit board or episode
+      001 thumbnail checkpoint), with each likeness source drawn on the Atelier thumbnail for '001
+      Finding the mark': real frame, edited real frame (host zone hatched 'generated likeness, not
+      rendered', with the seedream_v5_pro call printed), Soul ID (hatched, with the
+      text2image_soul_v2 --soul-id call). Then the series-kit.yaml or episode.yaml it writes. No
+      face is generated and no cost is quoted.
+
+  - id: episode-generation
+    owner: Patrick
+    status: folded
+    depends_on: [ generation-policy, kit-generation ]
+    question: "Where in the episode run does generation happen, and how does a resumed run reuse it?"
+    testing: "which step triggers generation; candidate display and budget come on their own boards"
+    fidelity: structure
+    now: "Steps 1–10 never mention generation. Only steps 5, 6 and 8 interrupt the creator."
+    shared_rule: "Resume: before proposing any generation, list the ledger (atelier_list_media
+      for=episodes/<id>/<deliverable>). A batch already registered is reused, never re-run.
+      episode.yaml records each batch under its step."
+    options:
+      - id: at-checkpoints
+        label: An option inside the existing checkpoints
+        description: "For deliverables the kit opened to generation, the checkpoint offers 'Generate: N
+          calls, X credits' next to the real-frame variants (thumbnail at 6, quote cards at 8). A
+          deliverable the kit closed never offers it. No new step and no new interruption."
+        recommended: true
+        why: "The cost appears next to what it buys and next to the real-frame options, only where the kit
+          allows it. The run keeps its three interruptions."
+        axis: { trigger: "offered at existing checkpoints" }
+        writes:
+          SKILL.md: "steps 6 and 8 gain a 'generate' option; step 7 renders only picked/final generated
+            assets"
+          episode.yaml: |
+            steps:
+              thumbnail: { status: pending, generation: [{ batch: 001-thumb-a, for: episodes/001-finding-the-mark/thumbnail, calls: 3, quoted: <n>, approved: true }] }
+        facets: [ which-checkpoints, show-real-variants-first ]
+        tradeoff: "gains no new interruption; gives up the speed of one up-front batch, and quote-card
+          plates wait until step 8"
+        assumes: []
+        concerns:
+          - "Mika: quote cards render in step 7 but would be approved at step 8, so step 7 has to
+            render quote cards after the copy checkpoint, or step 8 re-renders them. That needs a
+            one-line step-order fix."
+      - id: generate-step
+        label: A dedicated Generate step
+        description: "A new step after Shorts. Patrick lists every generation the kit's per-deliverable
+          answers allow (e.g. 3 thumbnail variants, 2 quote-card images), with one itemised quote,
+          then runs the approved lines. Candidates are reviewed at their checkpoints."
+        axis: { trigger: "one batched step, itemised approval" }
+        writes:
+          SKILL.md: "new step 5b 'Generate ▶ CHECKPOINT' (a 4th interruption)"
+          episode.yaml: "steps.generate: { status, lines: [{for, model, calls, quoted, approved}] }"
+        facets: [ itemised-lines, per-line-approve ]
+        tradeoff: "gains one wait for all renders and one cost view; gives up seeing real-frame options
+          before spending, and adds a fourth interruption"
+        assumes: []
+        concerns: []
+      - id: on-request
+        label: Only when the creator asks
+        description: "The run never proposes generation. At any checkpoint the creator can say 'generate a
+          backdrop for this', and the agent quotes it and runs it."
+        axis: { trigger: "creator-initiated" }
+        writes:
+          SKILL.md: "one line: generation on request at any checkpoint, quoted first"
+        facets: []
+        tradeoff: "gains zero surprise spend; gives up the kit's answers doing any work, so the creator must
+          remember generation exists"
+        assumes: []
+        concerns: []
+    reference_spec: >-
+      refs/episode-generation.html shows the 10-step run for episode '001 Finding the mark' as a
+      ruled timeline. The three interruptions are marked with the keyframe diamond (a brand noun),
+      ink only. Each option shows where generation enters, what the creator is asked (exact
+      AskUserQuestion text), and the episode.yaml fragment written. A second panel shows a resumed
+      run: the thumbnail step half done, list_media returning batch 001-thumb-a, and the run going
+      straight to review without regenerating.
+
+  - id: budget
+    owner: Patrick
+    status: folded
+    depends_on: [ episode-generation ]
+    question: "How are credits quoted, approved and capped?"
+    testing: "approval granularity and caps; the creator's own rule (quote before every generation) is
+      fixed"
+    fidelity: structure
+    now: "Nothing. The creator stated: approve each generation with its credit cost quoted. Plan: Lite,
+      100 credits."
+    options:
+      - id: cap-and-quote
+        label: Episode cap, every batch still quoted
+        description: "The kit sets a per-episode credit cap. Every batch shows its per-call quote, the batch
+          total, the episode spend so far and the account balance. A batch that would cross the cap
+          shows the overage and needs an explicit 'over cap' yes."
+        recommended: true
+        why: "It keeps the creator's quote-every-time rule and adds the one guard a 100-credit plan needs:
+          one episode can't spend the month."
+        axis: { approval: "per batch", ceiling: "per episode" }
+        writes:
+          series-kit.yaml: "generation.budget: { plan: lite, plan_credits: 100, episode_cap: <set from first
+            real quote>, warn_at: 0.8 }"
+          episode.yaml: |
+            generation_spend:
+              cap: <n>
+              spent: <n>
+              runs: [{ batch: 001-thumb-a, for: episodes/001-finding-the-mark/thumbnail, model: nano_banana_pro, calls: 3, quoted: <n>, charged: <n or 'as quoted'>, approved_by: creator, at: <iso> }]
+          SKILL.md: "quote with `higgsfield generate cost` per call; balance from `higgsfield account status`;
+            never run unquoted"
+        facets: [ cap-size, warn-threshold, show-balance ]
+        tradeoff: "gains a ceiling per episode; gives up nothing on approval, and adds one number to the kit"
+        assumes:
+          [
+            "Lite's 100 credits renew monthly (verify: true)",
+            "weekly cadence, so a cap around a quarter of the plan"
+          ]
+        concerns:
+          - "Mika: higgsfield-generate's UX rule 5 says 'don't pre-estimate cost'. The produce skill
+            must override it explicitly or the agent will follow the Higgsfield skill."
+          - "Mika: whether `generate get` reports the charged credits is unverified, so `charged`
+            falls back to 'as quoted' and is marked that way."
+      - id: quote-only
+        label: Quote every batch, no cap
+        description: "Every batch is quoted and approved, and spend is logged, with no ceiling. The creator
+          is the only cap."
+        axis: { approval: "per batch", ceiling: "none" }
+        writes:
+          episode.yaml: "generation_spend: { spent, runs: [...] }"
+        facets: [ show-balance ]
+        tradeoff: "gains the simplest rule; gives up any warning before the plan runs dry mid-month"
+        assumes: []
+        concerns: []
+      - id: episode-preapproval
+        label: One approval per episode
+        description: "The episode's whole generation plan is quoted once at the start. Batches within it
+          then run without asking."
+        axis: { approval: "per episode" }
+        bends_rule: "creator rule 'approve each generation with its cost quoted'. Cost: the creator stops
+          seeing individual runs, and an iteration batch spends without a prompt."
+        writes:
+          episode.yaml: "generation_spend: { preapproved: <n>, spent, runs }"
+        facets: []
+        tradeoff: "gains no cost prompts mid-run; gives up the per-generation approval the creator asked for"
+        assumes: []
+        concerns: []
+    reference_spec: >-
+      refs/budget.html shows the exact terminal text of a cost prompt for '001 Finding the mark',
+      thumbnail: three lines (model, call, credits) and a total, plus 'Episode 001: spent x of cap y
+      · Account: z of 100'. Credit figures come from a live `higgsfield generate cost` call made
+      only when the reference is rendered (a quote, not a generation) and are labelled with the time
+      of the quote. If no quote was run, the figures are shown as '—' and labelled 'not quoted'.
+      Next to it is the episode.yaml generation_spend block, and the over-cap prompt for
+      cap-and-quote.
+
+  - id: candidate-review
+    owner: Lux
+    status: folded
+    depends_on: [ episode-generation, budget ]
+    question: "How does the creator see, compare, pick and iterate candidates for the deliverable
+      they're on?"
+    testing: "the review surface and how it keeps deliverables apart; the visual look comes after the pick"
+    fidelity: styled
+    now: "Step 6 already renders a thumbnail comparison page (feed and mobile sizes). Generated
+      candidates are found with atelier_list_media but are never shown together, and lineage exists
+      only as generation.parents."
+    shared_rule: "Pick = atelier_set_asset_status exclusive. Iterate on X = a new batch whose
+      generation.parents is [X], quoted first."
+    options:
+      - id: page-per-deliverable
+        label: One candidate page per deliverable
+        description: "Built from the ledger for=<deliverable> and opened at the checkpoint. Real-frame and
+          generated candidates sit in rows by batch, at real sizes, each with its model, cost and
+          parent line. Picks and 'iterate on B2' are made in the terminal by letter."
+        recommended: true
+        why: "It extends the thumbnail page the run already opens, a deliverable never shares a page so
+          candidates can't mix, and it fits a creator who works in the terminal and opens what
+          they're shown."
+        axis: { surface: "generated HTML page, one per deliverable" }
+        writes:
+          SKILL.md: "steps 6/8 render episodes/<id>/review/<deliverable>.html from list_media"
+          cli: "`atelier media board --project <ep> --for <ref>` writes the page (Atelier renders; it never
+            generates)"
+        facets: [ real-vs-generated-rows, lineage-line, sizes-shown ]
+        tradeoff: "gains real sizes and lineage at a glance; adds one CLI command to build"
+        assumes:
+          [
+            "creator works in the terminal and opens HTML when shown (assumed; check on this
+              board)"
+          ]
+        concerns:
+          - "Mika: exclusive in atelier_set_asset_status only rejects within the same batch. A
+            deliverable with a real-frame batch, a first generated batch and an iteration batch
+            leaves the other batches' candidates live after a pick. Either the tool gains
+            `exclusive_scope: for`, or the skill rejects the other batches explicitly."
+          - "Mika (never-stock): rows by batch divided by rules, not a card grid. Lineage is drawn
+            as a ruled line with keyframe-diamond nodes in ink. Vermilion is not used on this page,
+            so a pick is marked by weight and a check mark, not accent colour (brand: accent only on
+            the arc)."
+      - id: terminal-list
+        label: Terminal list
+        description: "AskUserQuestion per deliverable: each candidate is a letter, source (real/generated),
+          model, cost and parent, and files open in Preview on request."
+        axis: { surface: "terminal only" }
+        writes:
+          SKILL.md: "checkpoint question format for candidates"
+        facets: [ open-on-request ]
+        tradeoff: "gains nothing to build; gives up seeing candidates side by side at feed and mobile size,
+          which thumbnails need"
+        assumes: []
+        concerns:
+          - "Mika: conflicts with the rule that thumbnails are always shown rendered at the
+            checkpoint."
+      - id: studio-panel
+        label: Live studio panel
+        description: "One persistent panel in the Atelier preview server lists every candidate in the
+          episode, filtered by deliverable, with click-to-pick."
+        axis: { surface: "persistent live app, whole episode" }
+        writes:
+          cli: "preview-server route + pick endpoint writing set_asset_status"
+        facets: [ filter-by-deliverable, click-to-pick ]
+        tradeoff: "gains one place for the whole episode; gives up the per-deliverable separation by
+          default, and is the most to build"
+        assumes: []
+        concerns:
+          - "Mika: a whole-episode view is where 'candidates mixed across deliverables' happens; the
+            filter has to be on by default and locked to the current checkpoint."
+    reference_spec: >-
+      refs/candidate-review.html builds the page-per-deliverable option for real, for
+      'episodes/001-finding-the-mark/thumbnail'. Row 1 is three real-frame candidates composed from
+      reveal.mp4 frames (t=0.9 s, 2.1 s, 3.6 s via ffmpeg) with the title 'Finding the mark'. Rows 2
+      and 3 are generated-batch slots, hatched 'not generated' with the model and quote fields
+      empty, and a lineage line from row 2 B to row 3. Each row is at 1280x720, feed size and mobile
+      size. Beside it is the exact terminal question for terminal-list, and a static still of the
+      studio-panel layout. No generation is run.
+
+  - id: disclosure
+    owner: Patrick + Quill
+    status: folded
+    depends_on: [ generation-policy, identity, candidate-review ]
+    question: "How does the package disclose generated content and keep its provenance?"
+    testing: "what the package states and where; Atelier never sets a platform label (it never publishes)"
+    fidelity: structure
+    now: "The ledger holds full provenance per file. CHECKLIST.md and platforms.md have no AI-content
+      rows."
+    platform_rules_to_add:
+      - {
+          id: yt-synthetic-disclosure,
+          rule: "YouTube asks creators to disclose realistic altered or synthetic content at upload (Studio
+            setting)",
+          source: "YouTube Help (not source-checked)",
+          checked: "—",
+          verify: true
+        }
+      - {
+          id: yt-thumb-disclosure,
+          rule: "Whether the disclosure covers thumbnails, or only the video, is unknown",
+          source: "—",
+          checked: "—",
+          verify: true
+        }
+      - {
+          id: tiktok-aigc-label,
+          rule: "TikTok has an AI-generated content label for realistic AI content",
+          source: "TikTok Help (not source-checked)",
+          checked: "—",
+          verify: true
+        }
+      - {
+          id: meta-ai-label,
+          rule: "Instagram/Facebook show an AI label, from self-disclosure or detected metadata",
+          source: "Meta Help (not source-checked)",
+          checked: "—",
+          verify: true
+        }
+      - {
+          id: li-x-pod-ai,
+          rule: "LinkedIn, X, Apple Podcasts, Spotify: no rule known; check before publish",
+          source: "—",
+          checked: "—",
+          verify: true
+        }
+    options:
+      - id: ledger-to-checklist
+        label: Ledger to checklist and PROVENANCE.md
+        description: "The package step reads the ledger for every final asset with generated pixels.
+          CHECKLIST.md gets a Disclosure section per platform (what contains generated content,
+          which label to set, all verify-flagged), and package/PROVENANCE.md lists tool, model,
+          prompt, parents and date."
+        recommended: true
+        why: "It states only what the ledger can prove, flags every platform rule it can't, and leaves the
+          label to the creator, who publishes."
+        axis: { disclosure_carried_by: "package documents" }
+        writes:
+          reference/platforms.md: "new 'AI-generated content' table (rows above, all verify)"
+          SKILL.md: "step 9 adds disclosure checks; step 10 writes PROVENANCE.md"
+          package: "CHECKLIST.md#disclosure, PROVENANCE.md"
+        facets: [ provenance-detail-level, include-rejected-count ]
+        tradeoff: "gains a complete, sourced record; gives up anything the viewer sees unless the creator
+          sets the label"
+        assumes: []
+        concerns: []
+      - id: embedded-metadata
+        label: Also write it into the files
+        description: "On top of the documents, finals get IPTC/XMP Digital Source Type metadata (e.g.
+          compositeWithTrainedAlgorithmicMedia) written with exiftool."
+        axis: { disclosure_carried_by: "file metadata" }
+        writes:
+          SKILL.md: "step 7 writes XMP on finals with generated pixels"
+        facets: [ metadata-standard ]
+        tradeoff: "gains machine-readable disclosure; gives up nothing visible, and may be stripped on
+          upload"
+        assumes: []
+        concerns:
+          - "Mika: platforms may strip or ignore XMP on upload, and re-encodes drop it (verify:
+            true). Whether Higgsfield outputs already carry C2PA is unknown (verify: true)."
+      - id: visible-mark
+        label: A visible on-asset note
+        description: "Any asset with generated pixels carries a small corner line ('Generated imagery'), and
+          the description gets one line saying the same."
+        axis: { disclosure_carried_by: "the asset itself" }
+        writes:
+          series-kit.yaml: "templates.*.disclosure_line"
+          copy: "description template gains a disclosure line"
+        facets: [ wording, placement ]
+        tradeoff: "gains disclosure every viewer sees; gives up thumbnail space and counts against
+          thumbnail-text-max"
+        assumes: []
+        concerns:
+          - "Mika: at feed size (~120 px wide per the thumbnail skill's legibility check) the corner
+            line is illegible, so it's honest in the file but invisible in the feed."
+    reference_spec: >-
+      refs/disclosure.html shows the real package for '001 Finding the mark' as the sample kit
+      answers (refs/kit-generation.html, option A) would leave it: CHECKLIST.md with its Disclosure
+      section, every platform row showing its verify flag, and PROVENANCE.md with the provenance
+      fields filled from a ledger sidecar (the generated values hatched 'not generated'). Next to
+      them are the exiftool command and tag dump for embedded-metadata, and the thumbnail with the
+      corner note at 1280x720 and at feed size, so the creator can see what survives at feed size.
+  - id: goals-conversation
+    owner: Patrick + Quill
+    status: decided
+    flow_step: goals
+    question: "When someone invokes produce, how does Patrick find out what they're trying to achieve?"
+    testing: "how the goals are drawn out and confirmed; pieces, methods and the plan come on later boards"
+    fidelity: structure
+    now: "Intent routing by signal words (SKILL.md:47-56), then series-intent as one of 14 boards
+      (kit-boards.md:9-13)."
+    shared_rule: "Entry: a series with no kit starts here. A series with a kit goes to the episode run
+      as today and revisits goals only when the creator asks (never re-ask kit answers)."
+    options:
+      - id: guided-interview
+        label: A short guided interview
+        description: "Patrick asks one open question at a time: what this is for, who it's for, what success
+          looks like in 90 days, what you already have, your time and money (credits included), and
+          what you won't do. Follow-ups adapt to the answers, and he plays the goals back as a short
+          brief to confirm."
+        recommended: true
+        why: "The creator asked Atelier to ask what the goals are. Open questions in their own words,
+          confirmed by a playback, give goals that every later piece can cite."
+        axis: { goals_drawn_from: "open questions, the creator's words" }
+        writes:
+          series-kit.yaml: "goals: [{ id, goal (verbatim), success, by }], constraints: { time_per_week,
+            credits, wont_do }"
+          session.yaml: "the interview, verbatim"
+        facets: [ question-count, playback-brief, progress-shown ]
+        tradeoff: "gains goals in the creator's words; gives up speed (about 6 exchanges before anything is
+          proposed)"
+        assumes: [ "the creator can state goals in words, or wants help to" ]
+        concerns:
+          - "Mika: an interview needs a visible end. Show progress ('3 of 6'), cap it, and let
+            'that's enough, propose something' skip ahead."
+      - id: structured-questions
+        label: Multiple-choice questions
+        description: "Fixed AskUserQuestion prompts: goal type (grow an audience / bring in work / teach /
+          document a build), audience, cadence, platforms, and time and credits."
+        axis: { goals_drawn_from: "closed options" }
+        writes:
+          series-kit.yaml: "goals: [{ type, audience, cadence }]"
+        facets: [ categories ]
+        tradeoff: "gains speed and comparable answers; gives up nuance, and the categories shape the goals"
+        assumes: []
+        concerns:
+          - "Mika: preset goal categories are the same 'default line' board 1 rejected, moved
+            earlier."
+      - id: from-an-example
+        label: Start from an example
+        description: "Start from something that exists: the creator's own past content or a channel they
+          admire. Patrick dissects it ('what works, what would you change') and infers goals for the
+          creator to confirm."
+        axis: { goals_drawn_from: "an existing artefact, inferred" }
+        writes:
+          series-kit.yaml: "goals (inferred, confirmed), references: [{ source, what_works, change }]"
+        facets: [ own-vs-admired, dissection-depth ]
+        tradeoff: "gains a concrete starting point; gives up independence, because the series anchors on
+          someone else's format"
+        assumes: [ "the creator has an example in mind" ]
+        concerns: []
+    folds_in: []
+    reference_spec: >-
+      refs/goals-conversation.html shows, per option, the exact question text in order for Atelier's
+      own series, with sample answers (labelled as Luna's, not the creator's) grounded in
+      brand.yaml's positioning ('A design and content studio: an agent team with the knowledge to
+      execute') and audience ('a founder or creator running several products and series with AI
+      agents'). Under each option is the goals brief it would play back, and the goals block it
+      writes to series-kit.yaml. For from-an-example, the example is Atelier's own 2026-10-23 brand
+      session and reveal.mp4.
+    references_rendered: [ guided-interview, structured-questions, from-an-example ]
+    reference_file: refs/goals-conversation.html
+    reference_note: "Creator replies are samples written by Luna and labelled as such; includes the
+      routing rule and one piece (short-failed-idea) citing its goal per option."
+    decision:
+      decided_by: creator
+      choice: guided-interview
+      after_reference: true
+      problem: produce never asks the creator what they are trying to achieve, so nothing downstream can
+        point back to a goal
+      tradeoff: gains goals in the creator own words with success measures; gives up the speed of multiple
+        choice
+      note: routing proposal (older kits without goals get a one-time offer) still unapproved
+
+  - id: pieces-map
+    owner: Patrick + Quill + Lux
+    status: decided
+    flow_step: pieces
+    depends_on: [ goals-conversation ]
+    question: "How does Patrick propose the pieces of content, and the why of each?"
+    testing: "how pieces are organised and justified; how each is made comes next"
+    fidelity: structure
+    now: "Pieces come from the platform-mix board (kit-boards.md:15-19) as a flat deliverables list
+      (formats.md per_episode); no piece records why it exists."
+    options:
+      - id: goal-traced-map
+        label: A map traced from the goals
+        description: "Each goal lists the pieces that serve it. Every piece names its goal, platform and
+          cadence, and a piece with no goal isn't proposed. The creator keeps, cuts or adds per
+          piece."
+        recommended: true
+        why: "It makes 'why' part of every piece and gives the next board a per-piece list to ask 'how'
+          about."
+        axis: { organised_by: "goal" }
+        writes:
+          series-kit.yaml: "pieces: [{ id, what, why: [goal-ids], platform, cadence }]   # replaces
+            deliverables.per_episode"
+        facets: [ cadence-per-piece, owner-per-piece, platform-rules-attached ]
+        tradeoff: "gains a reason on every piece; gives up the full platform checklist (a platform's usual
+          pieces only appear if a goal needs them)"
+        assumes: []
+        concerns:
+          - "Mika: one piece can serve two goals. Keep one entry with both goal ids, not two rows."
+      - id: platform-first
+        label: Per platform, annotated with goals
+        description: "Patrick lists each chosen platform's native pieces (YouTube: long-form, thumbnail,
+          chapters; Shorts; a LinkedIn post) and marks each with the goal it serves, or 'no goal'."
+        axis: { organised_by: "platform" }
+        writes:
+          series-kit.yaml: "pieces grouped by platform, each with why"
+        facets: [ show-no-goal-pieces ]
+        tradeoff: "gains familiarity and nothing a platform expects is missed; gives up focus, because it
+          tends to propose everything a platform supports"
+        assumes: []
+        concerns: []
+      - id: hero-outward
+        label: One hero piece, then what it feeds
+        description: "Start from one hero piece (for example the long-form episode) and derive the rest from
+          it (cutdowns, quotes, posts, newsletter), each with its why."
+        axis: { organised_by: "derivation from a hero piece" }
+        writes:
+          series-kit.yaml: "pieces: [{ id, derived_from, why }]"
+        facets: [ hero-choice ]
+        tradeoff: "gains the shape the episode run already has; gives up goals that need a piece that isn't
+          a derivative (a standalone build log, say)"
+        assumes: [ "the series has one hero format" ]
+        concerns: []
+    folds_in: []
+    reference_spec: >-
+      refs/pieces-map.html shows Atelier's own series with the sample goals from goals-conversation.
+      Each option lays out the same pieces its own way: goals as rows, platforms as rows, or a
+      derivation tree from one hero episode. Each piece names its why and the real platform rule
+      that constrains it (yt-thumb-size, short-safe-zone, yt-chapters from reference/platforms.md,
+      with verify flags carried). Grouping is by rules and spacing, no card grid; pieces are marked
+      with the keyframe diamond in ink.
+    references_rendered: [ goal-traced-map, platform-first, hero-outward ]
+    reference_file: refs/pieces-map.html
+    reference_note: "All three maps built from goals-conversation option A brief (g1-g3); pieces,
+      cadence and why-lines are samples by Luna. Counts: A 6 pieces all with goals; B 9 with 2
+      no-goal; C 8 with 2 no-goal."
+    decision:
+      decided_by: creator
+      choice: traced-from-goals
+      after_reference: true
+      problem: pieces came from the platform mix with no recorded reason, so some pieces serve no goal
+      tradeoff: gains a map where every piece carries its goal and why, and goalless pieces are never
+        proposed; gives up platform-first familiarity and may propose fewer pieces
+
+  - id: how-its-made
+    owner: Patrick + Lux + Iris
+    status: decided
+    flow_step: pieces
+    depends_on: [ pieces-map ]
+    question: "How is 'how it's made' decided for each piece, and where do generation, likeness, budget
+      and models get asked?"
+    testing: "where method questions are asked and which follow-ups they trigger; the look of each piece
+      (the old visual boards) runs after this"
+    fidelity: structure
+    now: "Method is implicit in templates (SKILL.md:117-120). Generation is a procedure with no when or
+      why (SKILL.md:187-208). Boards 1–7 of this session answered parts of it and are folded here."
+    options:
+      - id: per-piece-recipe
+        label: A short recipe per piece, follow-ups only where needed
+        description: "For each kept piece, three questions: source (real footage or frames · template-built
+          · generated · a mix), who makes it, and whether the creator reviews it each episode.
+          Generation follow-ups are asked only if that piece is generated or mixed: what may be
+          generated, likeness, model and style, credits and disclosure."
+        recommended: true
+        why: "Generation comes up only where a piece needs it, with that piece in view, which is what the
+          creator asked for on boards 1 and 2."
+        axis: { method_decided: "per piece, conditional follow-ups" }
+        writes:
+          series-kit.yaml: |
+            pieces:
+              - id: thumbnail
+                recipe:
+                  source: mix            # creator's answer, nothing pre-filled
+                  makers: [lux, agent+higgsfield]
+                  checkpoint: every-episode
+                  generation:            # only when source is generated or mix
+                    allowed: <creator's words>
+                    likeness: { sources: [...], consent: {...} }
+                    models: { image: ..., edit: ... }
+                    style: { prompt_frame: ..., anchors: [] }
+                    credits: { episode_cap: ..., quote_every_run: true }
+                    disclosure: { platforms: [...], verify: true }
+          SKILL.md: "kit: per-piece recipe step after the pieces map; visual look questions run only for
+            pieces with a look"
+        facets: [ follow-up-set, review-each-episode, candidate-review-surface ]
+        tradeoff: "gains questions only where they matter; gives up a fixed, predictable kit length"
+        assumes: []
+        concerns:
+          - "Mika: once a recipe is saved, episodes must not ask again (never re-ask). Changes go
+            through a one-piece reopen."
+          - "Mika: higgsfield-generate's UX rule 5 ('don't pre-estimate cost') must be overridden in
+            SKILL.md; the creator's quote-every-run rule is fixed."
+          - "Mika: in the ledger, exclusive picks only reject within one batch. A piece reviewed
+            across several batches needs exclusive_scope: for, or explicit rejects."
+      - id: by-method
+        label: Grouped by method
+        description: "Pieces are grouped by how they're made ('from footage', 'template-built',
+          'generated'), with one set of questions per group, generation follow-ups included."
+        axis: { method_decided: "per method group" }
+        writes:
+          series-kit.yaml: "methods: { footage: [piece-ids], template: [...], generated: { pieces: [...],
+            likeness, models, credits, disclosure } }"
+        facets: [ group-names ]
+        tradeoff: "gains fewer questions; gives up the piece's why next to its method, and a piece that
+          mixes methods splits across groups"
+        assumes: []
+        concerns: []
+      - id: decide-at-first-make
+        label: Decide the first time it's made
+        description: "The kit records only what and why. How each piece is made is asked the first time an
+          episode makes it, then saved to the kit if the creator confirms."
+        axis: { method_decided: "first make, saved back" }
+        writes:
+          series-kit.yaml: "pieces[].recipe written back from episode 001 with learned_from"
+        facets: [ save-confirmation ]
+        tradeoff: "gains decisions on real candidates; gives up a predictable first episode, and the first
+          run has more interruptions"
+        assumes: []
+        concerns:
+          - "Mika: a write-back after the kit closes must show as a one-piece reopen, or it breaks
+            never-re-ask."
+    folds_in:
+      generation-policy: "follow-up 'what may be generated', nothing pre-filled (decision no-default-line)"
+      identity: "follow-up 'likeness sources' (real frames / edit of an approved frame / Soul ID), consent
+        recorded; guests need written OK per episode"
+      budget: "follow-up 'credits': episode cap optional, quote before every run fixed (creator rule);
+        spend logged in episode.yaml"
+      episode-generation: "facet: generation is offered at the piece's own checkpoint (shorts 5, thumbnail
+        6, copy 8), next to real-frame variants; resume reuses registered batches"
+      candidate-review: "facet candidate-review-surface: one candidate page per piece from the ledger
+        (for=<piece>), picks by letter in the terminal"
+      disclosure: "follow-up 'disclosure' per platform, verify-flagged; the package writes
+        CHECKLIST.md#disclosure and PROVENANCE.md from the ledger"
+    reference_spec: >-
+      refs/how-its-made.html walks two real Atelier pieces through each option. The intro card is
+      template-built from .atelier/brand/motion/reveal.mp4 and triggers no generation questions. The
+      thumbnail for '001 Finding the mark' is a mix and triggers the follow-ups, shown with the
+      thumbnail from refs/generation-policy.html (generated zone hatched, not rendered). Each
+      question's exact text is shown, with nothing pre-ticked, alongside the recipe YAML it writes.
+      Credits are shown as 'not quoted'.
+    references_rendered: [ per-piece-recipe, by-method, decide-at-first-make ]
+    reference_file: refs/how-its-made.html
+    reference_note: "Six pieces from decided map A; thumbnail (mix) and newsletter header (generated)
+      show follow-ups F1-F5. Kit questions: A 21, B 10 (group answer splits), C 21 at first make (19
+      in episode 001, incl. a new interruption at render). Replies are samples by Luna."
+    decision:
+      decided_by: creator
+      choice: recipe-per-piece
+      after_reference: true
+      problem: how a piece is made was implied by its template; generation had a how-to but no when or why
+      tradeoff: gains per-piece recipes where generation follow-ups (what may be generated, likeness,
+        model, credits, disclosure) are asked only for generated or mixed pieces, and episodes never
+        re-ask; gives up a short setup (about 21 questions for a 6-piece map)
+      proposed_build:
+        - "exclusive_scope: for on atelier_set_asset_status"
+        - candidate review page per deliverable
+        - generation_spend in episode.yaml
+        - PROVENANCE.md + CHECKLIST disclosure section
+
+  - id: process-artifact
+    owner: Patrick
+    status: decided
+    flow_step: process
+    depends_on: [ how-its-made ]
+    question: "What does the creator get back as 'the process'?"
+    testing: "the form of the process record and how it stays current; not its visual styling"
+    fidelity: structure
+    now: "KIT.md narrative at kit close (SKILL.md:124) and PLAN.md from a separate plan intent
+      (SKILL.md:181-185). They overlap, and neither is goal-led."
+    options:
+      - id: plan-and-kit
+        label: PLAN.md for the creator, series-kit.yaml for the run
+        description: "One living PLAN.md in Patrick's voice: goals, each piece with its why and how, the
+          per-episode run with its checkpoints, what's automated, and credits. series-kit.yaml is
+          the machine record the run enforces. Every later decision updates both, with a date."
+        recommended: true
+        why: "The creator reads a plan and the run needs a kit. One document replaces both KIT.md and
+          PLAN.md, so there's no overlap."
+        axis: { form: "prose doc + machine file" }
+        writes:
+          PLAN.md: "sections: Goals · Pieces (what/why/how) · Each episode · Credits and disclosure · Next ·
+            Changelog"
+          series-kit.yaml: "goals, pieces, recipes, rules, decisions"
+          SKILL.md: "KIT.md retired into PLAN.md"
+        facets: [ changelog, render-map-on-demand ]
+        tradeoff: "gains one readable source; gives up nothing visual unless asked for"
+        assumes: [ "the creator reads markdown in the terminal or an editor" ]
+        concerns:
+          - "Mika: PLAN.md and series-kit.yaml can drift. State that the kit is the source and the
+            plan is regenerated from it plus the notes."
+      - id: visual-map
+        label: A visual studio map
+        description: "One HTML page with goals, then pieces, then how each is made, then the episode flow,
+          using real assets per piece (thumbnail, intro reveal). It's rebuilt from the kit after
+          every change."
+        axis: { form: "visual page" }
+        writes:
+          refs: "projects/<series>/MAP.html, generated by a CLI command from series-kit.yaml"
+          series-kit.yaml: "as plan-and-kit"
+        facets: [ real-assets-per-piece ]
+        tradeoff: "gains the process at a glance; gives up simplicity (a CLI render to build and keep
+          correct)"
+        assumes: [ "creator opens HTML when shown" ]
+        concerns:
+          - "Mika (never-stock): the map must not be a grid of piece cards. Group by goal with
+            rules, and mark pieces with the keyframe diamond."
+      - id: kit-only
+        label: The kit file and a terminal summary
+        description: "series-kit.yaml only, plus a short terminal summary at the end of each session."
+        axis: { form: "machine file only" }
+        writes:
+          series-kit.yaml: "goals, pieces, recipes"
+        facets: []
+        tradeoff: "gains the least to maintain; gives up a process the creator can review without reading
+          YAML"
+        assumes: []
+        concerns: []
+    folds_in: {}
+    reference_spec: >-
+      refs/process-artifact.html shows Atelier's own process three ways, from the same sample
+      answers: a PLAN.md excerpt (Goals, Pieces with why/how, Each episode with checkpoints 5/6/8,
+      Credits and disclosure, Next), the series-kit.yaml it pairs with, a static draft of the visual
+      map with real assets (reveal.mp4 frame, the board-1 thumbnail), and the terminal summary for
+      kit-only.
+    references_rendered: [ plan-and-kit, visual-map, kit-only ]
+    reference_file: refs/process-artifact.html
+    reference_note: "Built from the decided plan (brief A, map A, recipes A); shows one change
+      (thumbnail mix to real-only) per option, the shared kit diff, sync duties (files to keep in
+      step: A 2, B 2 plus a build, C 1) and an exists/proposed table."
+    decision:
+      decided_by: creator
+      choice: "mix: plan-md-plus-kit + generated visual map"
+      after_reference: true
+      note_verbatim: part of me thinks a combinations of A and B is the best as some people need that
+        visual to undrestand it and A on it own seems necessary jsut from a data / context pov
+      composed: "PLAN.md (human, absorbs KIT.md) + series-kit.yaml (machine) are the source of truth; a
+        visual map (goals -> pieces -> recipes, real assets) is generated from them, read-only,
+        rebuilt on every change. v1: Patrick renders it as HTML; later an `atelier produce map` CLI
+        command."
+      confirmed: true
+      problem: KIT.md and PLAN.md overlapped, and some creators need a visual to understand the process
+        while the data/context needs a written plan
+      tradeoff: "gains both readable context and a visual view with one place to edit; gives up a little:
+        a rebuild step after each change"
+
+  - id: next-step
+    owner: Patrick
+    status: decided
+    flow_step: next step
+    depends_on: [ process-artifact ]
+    question: "Once the process is drafted, how does Patrick work out where to go from there?"
+    testing: "how the next move is chosen; what each next move then does already exists (episode run,
+      kit boards)"
+    fidelity: structure
+    now: "The kit closes with the kit reel and KIT.md (SKILL.md:121-125). The next step is implicit (an
+      episode run when footage arrives)."
+    options:
+      - id: recommend-one
+        label: Patrick recommends one next step
+        description: "Patrick names one next step with its why, chosen against the riskiest open goal.
+          Choices: a pilot piece (the cheapest piece that tests it), the first episode, more
+          planning on a named open question, or something else."
+        recommended: true
+        why: "It answers 'figure out where to go from there' with a decision, not a list, and testing the
+          riskiest goal first gets evidence early."
+        axis: { chosen_by: "Patrick recommends, creator confirms" }
+        writes:
+          PLAN.md: "Next: { step, why, risk_tested }"
+          session.yaml: "close summary"
+        facets: [ risk-named, pilot-cost-quoted ]
+        tradeoff: "gains momentum; gives up the creator scanning every option themselves (they can still
+          choose another)"
+        assumes: []
+        concerns:
+          - "Mika: a pilot that generates spends credits, so quote it before recommending it as the
+            cheapest step."
+      - id: pilot-always
+        label: Always a pilot first
+        description: "Every new process ends with one piece made end to end (for example one short and its
+          thumbnail) before any episode run."
+        axis: { chosen_by: "fixed rule" }
+        writes:
+          PLAN.md: "Next: pilot <piece>"
+        facets: [ pilot-piece ]
+        tradeoff: "gains a tested process every time; gives up speed for a creator who already has footage
+          and a clear format"
+        assumes: []
+        concerns: []
+      - id: open-menu
+        label: A menu, no recommendation
+        description: "List every possible next move (episode, pilot, schedule, look boards, research
+          reference channels) and let the creator choose."
+        axis: { chosen_by: "creator, unaided" }
+        writes:
+          PLAN.md: "Next: <creator's pick>"
+        facets: []
+        tradeoff: "gains full creator control; gives up Patrick's judgment, which contradicts
+          always-recommend"
+        assumes: []
+        concerns: []
+    folds_in: {}
+    reference_spec: >-
+      refs/next-step.html shows the closing screen of Atelier's own goals session per option: the
+      exact terminal text, the PLAN.md 'Next' section written, and, for recommend-one, the risk it
+      tests (from the sample goals) and the pilot piece it names (one short from '001 Finding the
+      mark', cut from real material), with credits shown as 'not quoted'.
+    references_rendered: [ recommend-one, pilot-always, open-menu ]
+    reference_file: refs/next-step.html
+    reference_note: "Built on the decided plan. Departure from the spec: recommend-one names the install
+      short (g1, real footage, no credits), not a short from episode 001, because the install short
+      is the only piece aimed solely at the riskiest goal. pilot-always names the failed-idea short
+      plus the 001 thumbnail (3 background calls, not quoted). No credit figures anywhere; quotes
+      via higgsfield generate cost."
+    decision:
+      decided_by: creator
+      choice: patrick-recommends-one
+      after_reference: true
+      problem: the kit ended at the kit reel with no where-to-go-from-here
+      tradeoff: gains a decided next step tied to the riskiest goal, with cost and reason; gives up seeing
+        every option laid out
+      note_verbatim: overall i like the "A" option just wanted to say the atelier install bit didn't make sense
+      sample_feedback: the sample goal g1 (founders install Atelier after watching) was invented by Luna
+        and did not make sense to the creator; samples are structure-only and should not invent
+        product goals. Close render uses the creator podcast as a structure-only example.
+
+audit:
+  surface: "How `atelier produce` opens today (atelier-produce SKILL.md §1–2, reference/kit-boards.md)"
+  by: luna
+  at: 2026-12-03
+  parts:
+    - {
+        part: "Intent routing (kit / episode / plan by signal words)",
+        job: "pick a mode from what the creator typed",
+        evidence: "SKILL.md:47-56"
+      }
+    - {
+        part: "Depth question (quick / deep)",
+        job: "set reference fidelity for the kit",
+        evidence: "SKILL.md:58-61"
+      }
+    - {
+        part: "Gather real material (brand cascade, footage, admired channels)",
+        job: "ground options in what exists",
+        evidence: "SKILL.md:68-71"
+      }
+    - {
+        part: "Fixed 14-board kit order, skipped by platform mix",
+        job: "decide the series format board by board",
+        evidence: "SKILL.md:73-77; kit-boards.md:3-4"
+      }
+    - {
+        part: "series-intent board (audience, promise, tone)",
+        job: "the only goals-like question",
+        evidence: "kit-boards.md:9-13"
+      }
+    - {
+        part: "platform-mix board decides deliverables",
+        job: "what gets made per episode",
+        evidence: "kit-boards.md:15-19"
+      }
+    - {
+        part: "Close: platform rules, templates, kit reel, KIT.md",
+        job: "hand over a working format",
+        evidence: "SKILL.md:113-125"
+      }
+    - {
+        part: "Plan intent writes PLAN.md (deliverable map)",
+        job: "a separate planning mode",
+        evidence: "SKILL.md:181-185"
+      }
+    - {
+        part: "External generators: procedure only",
+        job: "how to register an output",
+        evidence: "SKILL.md:187-208"
+      }
+  wrong:
+    - {
+        what: "It opens by routing to an artifact (kit / episode / plan), not by asking what the creator is
+          trying to achieve",
+        evidence: "SKILL.md:47-56; creator note on kit-generation"
+      }
+    - {
+        what: "The process shape is fixed before goals: 14 boards in a set order, trimmed only by platform",
+        evidence: "SKILL.md:73-77"
+      }
+    - {
+        what: "Goals are one board among 14 (audience, promise, tone); nothing downstream cites them",
+        evidence: "kit-boards.md:9-13"
+      }
+    - {
+        what: "Pieces come from platforms, not goals, and no piece records why it exists",
+        evidence: "kit-boards.md:15-19; formats.md deliverables.per_episode"
+      }
+    - {
+        what: "'How it's made' is implicit in templates; generation has a procedure but no when/why tied to
+          a piece",
+        evidence: "SKILL.md:117-120, 187-208"
+      }
+    - {
+        what: "It ends at the kit reel and KIT.md with no 'where to go from there'; KIT.md and PLAN.md
+          overlap",
+        evidence: "SKILL.md:121-125, 183-185"
+      }
+  must_stay:
+    - {
+        what: "Crew roles: Patrick produces, Quill words, Lux visuals, Iris renders",
+        evidence: "SKILL.md:9-11, 22-25"
+      }
+    - { what: "Nothing is published by Atelier", evidence: "SKILL.md:176, 220" }
+    - {
+        what: "Never re-ask kit answers in an episode; offer to reopen one board instead",
+        evidence: "SKILL.md:178-179"
+      }
+    - {
+        what: "Episode-run checkpoints (shorts 5, thumbnail+title 6, copy 8) are the only interruptions",
+        evidence: "SKILL.md:127-178"
+      }
+    - {
+        what: "Platform rules carry source + checked date; verify rules flagged, never stated as fact",
+        evidence: "SKILL.md:218-219; reference/platforms.md:1-10"
+      }
+    - {
+        what: "Decisions recorded to series-kit.yaml with provenance, notes verbatim",
+        evidence: "SKILL.md:108-110, 216"
+      }
+    - {
+        what: "TD-088: Atelier never calls generators; the agent runs them and registers outputs in the
+          ledger",
+        evidence: "SKILL.md:187-208; CHANGELOG 1.1.0"
+      }
+    - {
+        what: "Real material in references; references on demand via See reference",
+        evidence: "SKILL.md:212-215"
+      }
+  corrected_by_creator: none
+  status: confirmed
+  confirmed: { by: creator, how: "no corrections; went straight to the first board", at: 2026-12-03 }
+scope_changes:
+  - at: 2026-12-03 board 2
+    from: "How external media generation (Higgsfield CLI) fits into `atelier produce`: kit session,
+      episode run, candidate review, budget, disclosure"
+    to: "Goals-first atelier produce: how the producer opens with the creator goals, derives the pieces
+      of content (what / how / why, incl. generation), works through the process and decides where
+      to go next. Boards 3-7 fold in as in-context questions."
+    why: creator note on kit-generation (verbatim in decision)
+    confirmed_by: creator
+close:
+  at: 2026-12-03
+  by: luna
+  reference_file: refs/direction.html
+  summary: >-
+    atelier produce opens goals-first. A new series gets a guided interview that ends in a confirmed
+    brief. Patrick traces the pieces of content from its goals, so every piece carries its why, and
+    the creator says how each piece is made. Generation questions (what may be generated, likeness,
+    model and look, credits quoted with Higgsfield's own estimate, disclosure) come up only for a
+    generated or mixed piece, with nothing pre-filled. PLAN.md (for reading, absorbing KIT.md) and
+    series-kit.yaml (for the run) hold the decisions; a read-only visual map is generated from them.
+    Patrick ends by recommending one next step against the riskiest goal. Series with a kit go
+    straight to the episode run as today. Atelier never calls a generator and never publishes.
+  decided:
+    - { board: generation-policy, choice: no-default-line, by: creator }
+    - {
+        board: kit-generation,
+        choice: goal-led-process,
+        by: creator,
+        note: "rescope to goals-first; boards 3-7 folded"
+      }
+    - { board: goals-conversation, choice: guided-interview, by: creator, after_reference: true }
+    - { board: pieces-map, choice: traced-from-goals, by: creator, after_reference: true }
+    - { board: how-its-made, choice: recipe-per-piece, by: creator, after_reference: true }
+    - {
+        board: process-artifact,
+        choice: "mix: PLAN.md + series-kit.yaml + generated visual map (v1 HTML by Patrick, later `atelier
+          produce map`)",
+        by: creator,
+        after_reference: true
+      }
+    - { board: next-step, choice: patrick-recommends-one, by: creator, after_reference: true }
+  decided_by_recommendation:
+    - "Folded boards, accepted as part of how-its-made: follow-ups F1-F5 (F1 what may be generated,
+      F2 likeness with consent only for an edit or a Soul ID and written OK from guests each
+      episode, F3 model and look with the Higgsfield defaults shown, F4 a quote before every run
+      plus an optional per-episode cap, F5 disclosure tracked in the package with verify-flagged
+      platform rows)"
+    - "Episode placement: generation is offered at the piece's own checkpoint, next to the
+      real-frame variants, and the recipe is never re-asked; a resumed run reuses registered
+      batches"
+    - "Candidate review: one page per piece, built from the ledger listing; picks by letter in the
+      terminal"
+    - "Disclosure: ledger to CHECKLIST.md plus PROVENANCE.md; Atelier never sets a platform label"
+    - "Brand misuse rules (e.g. the mark is never redrawn) apply as brand rules, not as generation
+      policy"
+    - {
+        what: "Guided interview format: the six open questions are plain conversational turns, one at a
+          time; AskUserQuestion is used only to confirm the brief playback",
+        decided_by: recommendation,
+        from: "Mika review of direction.html, accepted by Luna"
+      }
+    - {
+        what: "A background edit of a real frame counts as a likeness: guests give written OK each episode,
+          recorded in episode.yaml, before the estimate (which uploads the frame)",
+        decided_by: recommendation,
+        from: "Mika D1 on direction.html; follows the F2 rule"
+      }
+    - what: Cadence is not asked in the interview; Patrick proposes a cadence per piece on the pieces map
+        and the creator confirms it
+      decided_by: recommendation
+      from: builder interpretation, accepted in Luna finish review
+  still_open:
+    - "Routing for older kits without goals: the one-time goals offer is not approved"
+    - "Where standalone pieces live, and where their package goes"
+    - "Quote-card step order: they render at step 7 but are approved at the copy checkpoint (8)"
+    - "Unverified facts: whether Higgsfield Lite qualifies for Soul ID training, how to delete a
+      Soul, whether Lite credits renew monthly, whether Higgsfield reports the credits actually
+      charged"
+    - "Platform AI-label rules (YouTube, TikTok, Meta, LinkedIn, X, podcast apps): all verify, not
+      source-checked"
+    - "Mika codifies these decisions; Luna writes the DESIGN.md narrative"
+  proposed_builds:
+    - "Goals-first opening in the produce skill (routing plus the guided interview), replacing the
+      fixed 14-board kit order; kit-boards.md becomes per-piece look questions"
+    - "series-kit.yaml keys goals, pieces (why, recipe) and generation_budget, documented in
+      formats.md"
+    - "Per-piece recipe step with generation follow-ups F1-F5, nothing pre-ticked"
+    - "PLAN.md's new shape, absorbing KIT.md and rewritten from the kit after each decision, with
+      hand edits flagged (needs code)"
+    - "Visual map: rendered by Patrick as HTML in v1, then an `atelier produce map` CLI command"
+    - "Closing next step (Patrick recommends one), plus a home and package for standalone pieces"
+    - "A checkpoint generation offer driven by the recipe, with a quote-first rule overriding
+      higgsfield-generate's 'don't pre-estimate cost', and the cap line"
+    - "generation_spend in episode.yaml"
+    - "A candidate review page per piece, built from atelier_list_media, with real-frame candidates
+      in their own batch"
+    - "exclusive_scope: for on atelier_set_asset_status"
+    - "PROVENANCE.md and a Disclosure section in CHECKLIST.md, plus AI-content rows (verify) in
+      reference/platforms.md"
+    - "Written-OK check for guests before any generation or estimate that uses their likeness"
+    - "One-time goals offer for older kits (pending approval)"
+  lessons:
+    - "Samples in references are for structure only; never invent product goals (creator feedback on
+      next-step). Recorded in Luna's notebook as nb-luna-samples-are-structure."

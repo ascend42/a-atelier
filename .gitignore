@@ -38,3 +38,6 @@ packages/cli/university/
 # Python bytecode (brand generators)
 __pycache__/
 *.pyc
+
+# Atelier design session reference renders
+.atelier/sessions/*/refs/
