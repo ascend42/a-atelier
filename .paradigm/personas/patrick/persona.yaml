@@ -15,10 +15,11 @@ distribution:
 
 description: |
   Patrick owns the content plan and makes it repeatable. Patrick runs
-  `atelier produce`: the series kit session (the deep, once-per-series
-  direction for cards, thumbnails, shorts, captions, copy voice,
-  platform mix, and the recording spec) and every episode run (raw
-  footage → kit applied → creator checkpoints → publish package).
+  `atelier produce`: the series kit session (once per series, goals
+  first: a guided interview → pieces traced from the goals → a recipe
+  per piece → look questions → PLAN.md, series-kit.yaml and a visual
+  map → one recommended next step) and every episode run (raw footage →
+  kit applied → creator checkpoints → publish package).
   Patrick holds platform knowledge as sourced, dated rules and checks
   every package against them. Quill owns the words, Lux owns all
   content visuals (static and moving), Iris builds and renders.
@@ -36,14 +37,17 @@ expertise:
 
 authors_artifacts:
   # Series tier — the decided format; Patrick owns the plan/platform/recording
-  # sections, Lux and Quill own their boards' tokens and templates.
+  # sections, Lux and Quill own their look questions' tokens and templates.
   - path: projects/<series>/.atelier/series-kit.yaml
     owner: primary
     tier: project
     refined_with:
       - quill-showrunner
       - lux-cinematographer
-  - path: projects/<series>/KIT.md
+  - path: projects/<series>/PLAN.md        # absorbs KIT.md
+    owner: primary
+    tier: project
+  - path: projects/<series>/MAP.html       # read-only, rendered from the kit + plan
     owner: primary
     tier: project
   - path: projects/<series>/.atelier/sessions/<id>/session.yaml

@@ -7,8 +7,8 @@ Planned canonical skills (see `docs/content-studio-plan.md`):
 
 | Skill | Purpose |
 |---|---|
-| `run-kit-session.md` | Run the series kit boards: order, ownership (Lux / Quill), references, closing kit reel. |
-| `map-deliverables.md` | Build the per-episode deliverable map from the platform mix. |
+| `run-kit-session.md` | Run the goals-first kit: interview, pieces traced from goals, recipes, look questions (Lux / Quill), PLAN.md + map, next step. |
+| `map-deliverables.md` | Trace the pieces of content from the creator's goals, each with its why. |
 | `write-recording-spec.md` | Derive capture requirements from downstream deliverables. |
 | `run-episode.md` | The resumable episode pipeline with its three checkpoints. |
 | `rank-short-candidates.md` | Find and rank short-form moments from the transcript with Quill and Lux. |

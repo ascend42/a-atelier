@@ -54,3 +54,19 @@ Review window: 90 days. Rules older than that are reported as stale.
 | li-video | LinkedIn native video length/size limits per LinkedIn Help; captions burned in or SRT attached | LinkedIn Help (not source-checked) | — | ✓ |
 | x-video | X video length limit depends on account tier | X Help Center (not source-checked) | — | ✓ |
 | social-native-captions | Social clips carry captions (most feed video is watched muted) | craft (Lux) | — | |
+
+## AI-generated content (disclosure)
+
+For pieces whose recipe is generated or mixed. Nothing here is
+source-checked: each row says only that a disclosure setting may apply.
+Check the platform's current policy before publishing; the creator sets
+any label at upload. Atelier never sets one.
+
+| id | rule | source | checked | verify |
+|---|---|---|---|---|
+| yt-ai-disclosure | YouTube: a disclosure setting for AI-generated or altered content may apply; check YouTube's current policy, including whether it covers thumbnails | — (not source-checked) | — | ✓ |
+| tiktok-ai-disclosure | TikTok: an AI-generated content label may apply; check TikTok's current policy | — (not source-checked) | — | ✓ |
+| meta-ai-disclosure | Instagram / Facebook: an AI label may apply; check Meta's current policy | — (not source-checked) | — | ✓ |
+| li-ai-disclosure | LinkedIn: a disclosure may apply; check LinkedIn's current policy | — (not source-checked) | — | ✓ |
+| x-ai-disclosure | X: a disclosure may apply; check X's current policy | — (not source-checked) | — | ✓ |
+| pod-ai-disclosure | Apple Podcasts / Spotify: a disclosure may apply to episode art or audio; check each app's current policy | — (not source-checked) | — | ✓ |

@@ -1153,7 +1153,7 @@ Set the review status of a media file. With `exclusive: true` and status `picked
 `warnings` appears when `exclusive` had no effect (status not picked/final, no `batch`, or no `for` refs).
 
 **Errors:**
-- `notes file not found: ...` -- register with `atelier_register_generated` or scaffold with `atelier media note <file>` first
+- `notes file not found: ...` -- register with `atelier_register_generated` or scaffold with `atelier media note <file> --no-edit` first
 - `notes file at ... is malformed`
 - `` `author` is required when `note` is given ``
 

@@ -14,7 +14,7 @@ entries:
     topic: series-kit
     rule: |
       Format decisions belong in the series kit. During an episode run,
-      apply the kit; if the creator wants a change, reopen that board
+      apply the kit; if the creator wants a change, reopen that piece
       instead of improvising per episode.
     rationale: |
       Repeatability is the point. Per-episode improvisation is how a
