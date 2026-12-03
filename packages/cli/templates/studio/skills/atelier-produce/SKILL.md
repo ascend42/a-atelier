@@ -165,8 +165,8 @@ reopen.
 For pieces with a look or voice, ask the matching questions from
 `reference/kit-boards.md` inside that piece's recipe (intro card with
 the intro, thumbnail with the thumbnail…). Skip any piece the map
-doesn't have. The recording spec is asked once if any piece is cut from
-footage.
+doesn't have. If any kept piece is cut from footage, the recording spec
+comes first, before the other look questions, asked once.
 
 The owner (Lux visuals, Quill words, Patrick plan/platform/recording)
 writes **2–4 options** per question: grounded in the brand and real
@@ -246,6 +246,9 @@ Create `projects/<series>/episodes/<NNN-slug>/` and `episode.yaml`
 (`reference/formats.md`). Update `episode.yaml` after **every** step;
 on re-invoke, resume from the first incomplete step. The kit's pieces
 and recipes decide what is made; only pieces the kit keeps are made.
+**Older kits without `pieces`:** treat `deliverables.per_episode` as the
+kept pieces, each with source footage or template and no generation
+(never offer it), reviewed at their usual checkpoints.
 
 1. **Ingest + QC** — `atelier media ingest <file> --project <episode-dir> --json`
    for each source (it copies into `media/` and transcribes video).
@@ -313,10 +316,13 @@ it. The piece ref is `episodes/<id>/<piece-id>`.
    resumed run picks up).
 2. **Real frames in the ledger.** Never register real frames with
    `atelier_register_generated` (it's for generator outputs only). If
-   the pick goes through the ledger, scaffold each real-frame variant's
-   sidecar with `atelier media note <file> --project <episode-dir>` and
-   set its `for` (the piece ref) and `status: candidate` with
-   `atelier_set_asset_status`. They have no batch (real-frame batches
+   the pick goes through the ledger, Lux writes (or the agent copies)
+   each real-frame variant into `episodes/<id>/media/` (the ledger tools
+   only look there), then scaffolds its sidecar with `atelier media note
+   <basename> --project <episode-dir> --no-edit` (never without
+   `--no-edit`: it would open an editor and hang) and sets its `for`
+   (the piece ref) and `status: candidate` with
+   `atelier_set_asset_status`, passing the basename. They have no batch (real-frame batches
    aren't built yet), so `exclusive` never covers them.
 3. **Consent.** If the generation (or its estimate) uses a guest's
    likeness, including a background edit of a real frame, check
@@ -332,32 +338,40 @@ it. The piece ref is `episodes/<id>/<piece-id>`.
    variants: `Generate <what>: N calls, <quoted> credits`. A batch that
    would cross the cap shows the overage and needs an explicit over-cap
    yes. Never run unquoted.
-5. **Run.** On yes, the agent runs Higgsfield itself (per the
+5. **Log pending spend.** On yes, before the Higgsfield call, add a
+   `generation_spend` run to `episode.yaml` with `state: pending`, the
+   batch id, `for`, model, calls, the quoted figure and `approved_by`.
+6. **Run.** The agent runs Higgsfield itself (per the
    higgsfield skills, with the recipe's model and look), downloads each
    output to a temp dir (e.g. `curl -L -o <tmp>/<name> <url>`), and
    registers each with `atelier_register_generated`: `projectDir`, the
    downloaded `file`, full provenance in `generation` (`tool`, `model`,
    `prompt`, `seed`, `params`, `source_url`, `job_id`, `generated_at`,
    `parents` = inputs or the variant it iterates on), `for` = the piece
-   ref, one shared `batch` per run.
-6. **Log spend** in `episode.yaml` `generation_spend` (batch, for,
-   model, calls, quoted, charged: the reported figure or `as quoted`,
-   approved_by, at).
-7. **Review.** One candidate page per piece, from `atelier_list_media`
+   ref, one shared `batch` per run (the id logged in step 5).
+7. **Mark it charged** once the batch is registered: `state: charged`,
+   `charged` = the reported figure or `as quoted`, `at`. On resume, a
+   pending entry whose batch is in the ledger is marked charged and
+   counts toward the cap; a pending entry with nothing registered may
+   still have been charged, so count it and ask the creator before
+   running it again.
+8. **Review.** One candidate page per piece, from `atelier_list_media`
    for the piece ref: a real-frame row, then one row per generated batch,
    at real sizes, each with a letter, model, cost and parents. A page generator
    isn't built yet: Patrick writes the page himself to
    `episodes/<id>/review/<piece-id>.html` and opens it. Picks are made
    in the terminal by letter.
-8. **Pick.** `atelier_set_asset_status` with `status: picked` (or
+9. **Pick.** `atelier_set_asset_status` with `status: picked` (or
    `final` once locked), `exclusive: true`, the creator's reason in
    `note` with `author: creator`, verbatim. `exclusive` only rejects
-   within that one batch (candidates also up for another deliverable
-   come back in `skipped` and keep their status), so set every other
-   candidate for this piece, other batches and the unbatched real
-   frames, to `rejected` explicitly (`exclusive_scope: for` and
-   real-frame batches aren't built yet).
-9. **Iterate** on X = a new batch with `generation.parents: [X]`, quoted
+   within that one batch; candidates also up for another deliverable
+   come back in `skipped` and keep their status. Then reject the rest
+   explicitly (other batches, unbatched real frames), but only entries
+   whose `for` refs are all this piece's ref. Never reject anything
+   `exclusive` returned in `skipped`, or anything also listed for
+   another piece (`exclusive_scope: for` and real-frame batches aren't
+   built yet).
+10. **Iterate** on X = a new batch with `generation.parents: [X]`, quoted
    first like any run.
 
 ## 4. Plan
@@ -365,8 +379,10 @@ it. The piece ref is `episodes/<id>/<piece-id>`.
 With a kit: rewrite `projects/<series>/PLAN.md` from `series-kit.yaml`
 (goals, pieces with why and how, each episode's run and checkpoints,
 credits and disclosure, next, changelog) and re-render `MAP.html`. With
-no kit: run §2a–c and e–f (the interview, pieces, recipes, plan and next
-step); look questions wait until the creator wants them.
+no kit: run §2a–c, §2e steps 1, 4–5 and §2f (the interview, pieces,
+recipes, rules, plan, map and next step). Skip §2d and §2e steps 2–3
+(templates, kit reel) and mark each piece's look as pending in PLAN.md
+and MAP.html until the creator wants the look questions.
 
 ## Rules
 

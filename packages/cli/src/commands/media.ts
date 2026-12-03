@@ -24,13 +24,13 @@ import { transcribeProject, type TranscribeOptions, type TranscribeResult } from
  *
  *   atelier media ingest <file> [--project <dir>] [--no-transcribe] [--no-notes] [--json]
  *   atelier media list   [--project <dir>] [--json]
- *   atelier media note   <file> [--project <dir>]
+ *   atelier media note   <file> [--project <dir>] [--no-edit]
  *
  * Ingest copies a file into `<project>/media/<basename>`, optionally
  * transcribes (videos only) via the in-process `transcribeProject` helper,
  * and scaffolds a sidecar `<file>.notes.md`. List inventories what's there.
  * Note opens the notes file in $EDITOR (or prints the path when no editor
- * is configured).
+ * is configured); --no-edit only scaffolds and prints the path, for agents.
  */
 export function mediaCommand(program: Command): void {
   const media = program
@@ -128,11 +128,13 @@ export function mediaCommand(program: Command): void {
       "file if it doesn't exist; prints the path when no editor is configured.",
     )
     .option("--project <dir>", "Project directory (default: cwd)")
-    .action((file: string, opts: { project?: string }) => {
+    .option("--no-edit", "Scaffold the notes file and print its path; never open an editor (for agents and scripts)")
+    .action((file: string, opts: { project?: string; edit: boolean }) => {
       try {
         const result = runMediaNote({
           file,
           projectDir: opts.project ?? process.cwd(),
+          edit: opts.edit,
         });
         if (result.editorLaunched) {
           // No additional output — the editor takes over.
@@ -263,9 +265,11 @@ export interface RunMediaNoteResult {
 /**
  * Open / scaffold a notes file for a media entry. Returns whether an editor
  * was launched and whether the file was freshly scaffolded. Pure-ish: spawns
- * $EDITOR when present, never throws on a successful scaffold.
+ * $EDITOR when present, never throws on a successful scaffold. With
+ * `edit: false` it never spawns anything (non-interactive callers such as
+ * agents, which would otherwise hang on an inherited-stdio editor).
  */
-export function runMediaNote(opts: { file: string; projectDir: string }): RunMediaNoteResult {
+export function runMediaNote(opts: { file: string; projectDir: string; edit?: boolean }): RunMediaNoteResult {
   const absProject = resolveProjectDir(opts.projectDir);
   const mediaDirAbs = mediaDir(absProject);
 
@@ -291,6 +295,10 @@ export function runMediaNote(opts: { file: string; projectDir: string }): RunMed
     const addedBy = process.env.USER ?? "creator";
     const res = scaffoldMediaNotes(mediaAbsPath, { addedBy });
     scaffolded = res.action === "created";
+  }
+
+  if (opts.edit === false) {
+    return { notesPath, editorLaunched: false, scaffolded };
   }
 
   const editor = process.env.EDITOR;

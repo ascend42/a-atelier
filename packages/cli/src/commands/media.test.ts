@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatListLine, listMediaWithLedger } from "./media.js";
+import { formatListLine, listMediaWithLedger, runMediaNote } from "./media.js";
 
 describe("atelier media list — generated-asset ledger fields", () => {
   let projectDir: string;
@@ -40,5 +40,40 @@ describe("atelier media list — generated-asset ledger fields", () => {
     const entries = listMediaWithLedger(projectDir);
     expect(entries.map((e) => e.name)).toEqual(["x.png"]);
     expect(entries[0].status).toBeUndefined();
+  });
+});
+
+describe("atelier media note --no-edit", () => {
+  let projectDir: string;
+  const savedEditor = process.env.EDITOR;
+  beforeEach(() => {
+    projectDir = mkdtempSync(join(tmpdir(), "media-note-test-"));
+    mkdirSync(join(projectDir, "media"));
+    writeFileSync(join(projectDir, "project.atelier"), "{}"); // resolveProjectDir only checks it exists
+    writeFileSync(join(projectDir, "media", "frame-a.png"), "x");
+  });
+  afterEach(() => {
+    rmSync(projectDir, { recursive: true, force: true });
+    if (savedEditor === undefined) delete process.env.EDITOR;
+    else process.env.EDITOR = savedEditor;
+  });
+
+  it("scaffolds the sidecar and never launches an editor, even with EDITOR set", () => {
+    // An editor that would fail loudly if spawned; with edit:false it must not run.
+    process.env.EDITOR = "/nonexistent/editor-that-must-not-run";
+    const result = runMediaNote({ file: "frame-a.png", projectDir, edit: false });
+    expect(result.editorLaunched).toBe(false);
+    expect(result.scaffolded).toBe(true);
+    expect(result.notesPath).toBe(join(projectDir, "media", "frame-a.png.notes.md"));
+    expect(existsSync(result.notesPath)).toBe(true);
+    expect(readFileSync(result.notesPath, "utf8")).toMatch(/^---\nfile: frame-a\.png\n/);
+  });
+
+  it("preserves an existing sidecar", () => {
+    const notes = join(projectDir, "media", "frame-a.png.notes.md");
+    writeFileSync(notes, "---\nfile: frame-a.png\nadded: a\nadded_by: b\ntags: []\n---\n\nmine\n");
+    const result = runMediaNote({ file: "frame-a.png", projectDir, edit: false });
+    expect(result.scaffolded).toBe(false);
+    expect(readFileSync(notes, "utf8")).toContain("mine");
   });
 });

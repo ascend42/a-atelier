@@ -523,6 +523,10 @@ components:
     description: 'atelier media list joins listMediaFiles with each file''s sidecar ledger fields (listMediaWithLedger → status, for, batch, generatedBy = generation.tool); the text listing appends [<status> gen:<tool>] when present, JSON entries carry the extra fields. Missing / malformed sidecars contribute nothing. Part of #generated-asset-ledger (the MCP tools live in packages/mcp).'
     file: src/commands/media.ts
     tags: [media, generated-assets, ledger, cli]
+  '#media-note-command':
+    description: 'atelier media note <file> [--project <dir>] [--no-edit] — runMediaNote scaffolds <project>/media/<file>.notes.md when missing (never overwrites) and opens it in $EDITOR (vi when a TTY exists), or prints the path when there is no editor and no TTY. --no-edit (edit: false) only scaffolds and prints the path, never spawning an editor, so agents (atelier-produce real-frame candidates) don''t hang on an inherited-stdio editor.'
+    file: src/commands/media.ts
+    tags: [media, notes, cli, agents]
   '#studio-rename-endpoint':
     description: 'POST /api/media/rename — HTTP endpoint exposing the rename cascade to the studio drag/rename surface. handleMediaRenameRequest(cwd, projectName, rawBody) parses the JSON body { oldBasename, newBasename, dryRun? }, resolves <cwd>/<projectName> as the project dir, runs `isValidMediaBasenameForRename` on both basenames (path-traversal defense — the rename joins straight into media/<basename>), and delegates to #rename-media renameMedia. Wired into the dev server alongside /api/media/ingest (same family), gated by the same ^localhost-only Origin check that protects every mutating /api/* route. Returns the RenameMediaResult (or { error } on validation/cascade failure) as JSON. Surfaced from the Aegis audit pass and registered explicitly so the security boundary is documented at the symbol level.'
     tags:

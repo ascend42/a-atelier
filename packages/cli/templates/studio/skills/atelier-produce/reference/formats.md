@@ -154,7 +154,8 @@ generation_spend:
   cap: <from generation_budget.episode_cap, or null>
   spent: <sum of runs>
   runs:
-    - { batch: 012-thumb-a, for: episodes/012-guest-name/thumbnail, model: "<model>", calls: 3, quoted: <n>, charged: "<reported n, or 'as quoted'>", approved_by: creator, at: "<iso>" }
+    # written with state: pending BEFORE the Higgsfield call; set to charged after registration
+    - { batch: 012-thumb-a, for: episodes/012-guest-name/thumbnail, model: "<model>", calls: 3, quoted: <n>, approved_by: creator, state: charged, charged: "<reported n, or 'as quoted'>", at: "<iso>" }
 steps:
   ingest:     { status: done, qc: ["guest close angle soft focus 12:40-14:10"] }
   transcribe: { status: done, transcript: transcripts/cam-a.json }
@@ -169,7 +170,11 @@ steps:
 ```
 
 Resume = first step whose status isn't `done`. Batches already in the
-ledger are reused, never regenerated.
+ledger are reused, never regenerated. A `pending` spend run counts
+toward the cap: marked charged if its batch is in the ledger, otherwise
+the creator is asked before it's run again. `spent` sums pending and
+charged runs. Real-frame candidates live in `media/` too, with sidecars
+from `atelier media note --no-edit`.
 
 ## CHECKLIST.md — Disclosure section
 

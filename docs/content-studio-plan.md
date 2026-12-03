@@ -87,7 +87,7 @@ Decided 2026-12-03 (session `2026-12-03-produce-generation`; comp `refs/directio
 5. **Plan, kit and map.** `series-kit.yaml` is the source for the run; `PLAN.md` is the readable plan (absorbs KIT.md); `MAP.html` (goals → pieces → recipes, real assets) is rendered from them, read-only, after every change. v1: Patrick writes both by hand; regeneration code and an `atelier produce map` command come later.
 6. **One next step.** Patrick recommends one step against the riskiest goal, with why and cost (credits shown as "not quoted" until Higgsfield's estimate comes back).
 
-Pre-footage (new series): references use brand assets + labeled placeholder footage, and the recording spec is asked early if any piece is cut from footage.
+Pre-footage (new series): references use brand assets + labeled placeholder footage. The recording spec comes first among the look questions whenever any kept piece is cut from footage.
 
 ## Generation
 
@@ -157,6 +157,6 @@ Both verbs use the same session engine: boards, options, references on demand, d
 - Quote-card step order: they render at step 7 but are approved at the copy checkpoint (8).
 - Unverified Higgsfield facts: whether Lite qualifies for Soul ID training, how to delete a Soul, whether Lite credits renew monthly, whether Higgsfield reports the credits actually charged.
 - Platform AI-label rules (YouTube, TikTok, Meta, LinkedIn, X, podcast apps): all verify, not source-checked.
-- Not built yet (skill uses a manual fallback): `exclusive_scope: for` on `atelier_set_asset_status`, real-frame batches (real frames get sidecars via `atelier media note`, never `atelier_register_generated`), a candidate review page generator, PLAN.md regeneration, `atelier produce map`.
+- Not built yet (skill uses a manual fallback): `exclusive_scope: for` on `atelier_set_asset_status`, real-frame batches (real frames get sidecars via `atelier media note --no-edit`, never `atelier_register_generated`), a candidate review page generator, PLAN.md regeneration, `atelier produce map`.
 - Music beds / sound design: in the kit from v1, or later?
 - Multi-camera / remote-guest recordings (e.g. separate tracks per speaker) — v1 or later?
