@@ -332,6 +332,17 @@ violates. Tells overridden in `design-system.yaml` are not findings. Offer
 "show me" references (now vs. proposed) on request. Close by offering to
 turn the top findings into a `direct` session.
 
+## External generators
+
+If a round uses an external image generator (the Higgsfield MCP, fal, or
+similar) and the outputs should be kept as assets of an Atelier project,
+download them and register each one with `atelier_register_generated`
+(provenance in `generation`, the asset slot in `for`, one `batch` per
+run, earlier outputs in `generation.parents`), then record the creator's
+pick with `atelier_set_asset_status`. Atelier never calls the generator
+or holds its credentials. Throwaway explorations stay in the session's
+`refs/`.
+
 ## Rules
 
 - All options visible immediately; references only on demand — and the

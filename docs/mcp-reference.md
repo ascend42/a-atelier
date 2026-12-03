@@ -41,6 +41,7 @@ All tool implementations live under `packages/mcp/src/tools/`:
 | `presets.ts` | Preset | 2 |
 | `preview.ts` | Preview | 2 |
 | `templates.ts` | Template | 2 |
+| `generated-assets.ts` | Generated-asset ledger | 3 |
 
 ---
 
@@ -1010,6 +1011,154 @@ Scan a document for `{{variableName}}` patterns. Reports which variables are dec
 
 ---
 
+## Generated-Asset Ledger Tools (3)
+
+Record and review media made by **external** generators (Higgsfield, fal, and so on). Atelier never calls, wraps or authenticates with a generator (TD-088): the agent runs the generator itself, downloads the output, and registers the file. Atelier records provenance and review state only. Never put API keys or credentials in any of these arguments.
+
+The ledger is the set of per-file sidecars, `<projectDir>/media/<file>.notes.md`; there is no separate index. The ledger fields are optional frontmatter on `MediaNotesFrontmatterSchema`:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `generation` | object | `tool` (required), `model`, `prompt`, `negative_prompt`, `seed` (string or number), `params` (object), `source_url`, `job_id`, `parents` (media basenames used as inputs, or that this is a variant of), `generated_at` (ISO) |
+| `status` | enum | `candidate` \| `picked` \| `rejected` \| `final` |
+| `for` | string[] | Deliverable / slot refs, free text, e.g. `episodes/012-guest/thumbnail`, `kit/intro-card` |
+| `batch` | string | Groups the candidates of one generation run |
+
+Renaming media (`atelier_rename_media`, the studio rename, the CLI cascade) moves the file's sidecar with it and rewrites matching `generation.parents` entries in other sidecars.
+
+### `atelier_register_generated`
+
+Copy a downloaded generator output into `<projectDir>/media/` and write its sidecar with status `candidate`. Never overwrites: on a name collision the file gets `-2`, `-3`, ... before the extension. If the file already sits directly in `media/` (and has no sidecar) it is registered in place.
+
+**Parameters:**
+
+| Param | Type | Required | Description |
+|-------|------|----------|-------------|
+| `projectDir` | string | Yes | Project root |
+| `file` | string | Yes | Absolute path of the downloaded output (must be a regular file) |
+| `generation` | object | Yes | Provenance, see the table above; `tool` is required, unknown keys are rejected |
+| `for` | string \| string[] | No | Deliverable / slot refs |
+| `batch` | string | No | Shared id for every candidate of one run |
+| `name` | string | No | Target basename in `media/` (default: the source basename) |
+
+**Returns:**
+
+```json
+{
+  "success": true,
+  "basename": "thumb-2.png",
+  "mediaPath": "/abs/project/media/thumb-2.png",
+  "notesPath": "/abs/project/media/thumb-2.png.notes.md",
+  "kind": "image",
+  "sizeBytes": 183422,
+  "copied": true,
+  "status": "candidate",
+  "warnings": ["media/thumb.png already existed — registered as thumb-2.png"]
+}
+```
+
+`warnings` also lists any `generation.parents` entry that is not in `media/`.
+
+**Errors:**
+- `file does not exist: ...` / `file is not a regular file: ...`
+- `invalid name "..."` -- separators, leading dot, or a `*.notes.md` name
+- `a sidecar already exists at ...` -- an orphan sidecar holds the target name
+- schema errors for a `generation` block without `tool` or with unknown keys
+
+**Source:** `packages/mcp/src/tools/generated-assets.ts`
+
+---
+
+### `atelier_list_media`
+
+Read-only inventory of `media/` (sidecars themselves are not listed). Files without a sidecar are included unless a sidecar-based filter (`status`, `for`, `batch`, `tool`, `generated_only`) is set.
+
+**Parameters:**
+
+| Param | Type | Required | Description |
+|-------|------|----------|-------------|
+| `projectDir` | string | Yes | Project root |
+| `status` | enum | No | Only entries with this status |
+| `for` | string | No | Only entries whose `for` list includes this ref |
+| `batch` | string | No | Only entries in this batch |
+| `tool` | string | No | Only entries whose `generation.tool` matches |
+| `kind` | enum | No | `video` \| `image` \| `audio` \| `font` \| `other` |
+| `generated_only` | boolean | No | Only entries with generation provenance |
+
+**Returns:**
+
+```json
+{
+  "success": true,
+  "projectDir": "/abs/project",
+  "count": 1,
+  "entries": [
+    {
+      "name": "a.png",
+      "kind": "image",
+      "size": 183422,
+      "has_notes": true,
+      "tags": [],
+      "status": "candidate",
+      "for": ["episodes/012-guest/thumbnail"],
+      "batch": "thumb-run-1",
+      "generation": { "tool": "higgsfield", "model": "soul", "prompt": "first 200 chars…", "parents": ["ref.png"] },
+      "children": ["a-variant.png"]
+    }
+  ]
+}
+```
+
+`children` lists the files whose `generation.parents` include this entry. `prompt` and `negative_prompt` are cut to 200 characters. `notes_malformed: true` marks a sidecar that exists but does not parse.
+
+**Source:** `packages/mcp/src/tools/generated-assets.ts`
+
+---
+
+### `atelier_set_asset_status`
+
+Set the review status of a media file. With `exclusive: true` and status `picked` or `final`, every other entry in the same `batch` that shares any of this entry's `for` refs and is `candidate` or `picked` becomes `rejected`. Entries in other batches, entries for other deliverables, and `final`/`rejected` entries are not touched.
+
+**Parameters:**
+
+| Param | Type | Required | Description |
+|-------|------|----------|-------------|
+| `projectDir` | string | Yes | Project root |
+| `filename` | string | Yes | Bare basename of the media file |
+| `status` | enum | Yes | `candidate` \| `picked` \| `rejected` \| `final` |
+| `for` | string \| string[] | No | Refs to ADD to the entry's `for` list (deduped) |
+| `exclusive` | boolean | No | Reject the batch-mates for the same `for` refs (picked/final only) |
+| `note` | string | No | Markdown note; replaces the author's prior section |
+| `author` | enum | With `note` | `lux` \| `quill` \| `iris` \| `creator` |
+
+**Returns:**
+
+```json
+{
+  "success": true,
+  "filename": "a.png",
+  "path": "/abs/project/media/a.png.notes.md",
+  "status": "picked",
+  "previous_status": "candidate",
+  "for": ["episodes/012-guest/thumbnail"],
+  "batch": "thumb-run-1",
+  "rejected": ["b.png", "c.png"],
+  "note_action": "replaced",
+  "author": "creator"
+}
+```
+
+`warnings` appears when `exclusive` had no effect (status not picked/final, no `batch`, or no `for` refs).
+
+**Errors:**
+- `notes file not found: ...` -- register with `atelier_register_generated` or scaffold with `atelier media note <file>` first
+- `notes file at ... is malformed`
+- `` `author` is required when `note` is given ``
+
+**Source:** `packages/mcp/src/tools/generated-assets.ts`
+
+---
+
 ## Quick Reference
 
 All 27 tools at a glance:
@@ -1043,3 +1192,6 @@ All 27 tools at a glance:
 | 25 | `atelier_preview` | Preview | Preview resolved frame data |
 | 26 | `atelier_instantiate_template` | Template | Instantiate template with bindings |
 | 27 | `atelier_find_variables` | Template | Scan for template variables |
+| — | `atelier_register_generated` | Generated-asset ledger | Register a downloaded generator output with provenance |
+| — | `atelier_list_media` | Generated-asset ledger | List media with status, provenance and children |
+| — | `atelier_set_asset_status` | Generated-asset ledger | Pick / reject / finalize, optionally batch-exclusive |

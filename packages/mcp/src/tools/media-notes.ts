@@ -6,30 +6,33 @@
 //
 // Dependency note: the canonical readMediaNotes/appendNoteSection helpers
 // live in the CLI package (`packages/cli/src/lib/media-notes.ts`). MCP does
-// NOT depend on CLI (cycle), so the read+upsert logic is re-implemented here
-// against @a-company/atelier-schema (MediaNotesFrontmatterSchema +
-// MEDIA_NOTES_HEADINGS) and the `yaml` package. This mirrors the existing
-// duplication of recipe overlay logic in recipes.ts.
+// NOT depend on CLI (cycle), so the read+upsert logic is re-implemented in
+// `../lib/media-notes-io.ts` (shared with generated-assets.ts and the rename
+// cascade). This mirrors the existing duplication of recipe overlay logic in
+// recipes.ts.
 //
 // Both tools are scoped via projectDir + filename so callers cannot read or
 // write outside the project's media/ subtree. The filename argument is
 // basename-only (no path separators) — defense in depth against a malformed
 // path argument escaping the media/ root.
 
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync } from "node:fs";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import {
   MediaNotesAuthorSchema,
-  MediaNotesFrontmatterSchema,
   MEDIA_NOTES_HEADINGS,
   type MediaNotes,
   type MediaNotesAuthor,
   type MediaNotesFrontmatter,
 } from "@a-company/atelier-schema";
 import type { DocumentStore } from "../store.js";
+import {
+  readNotesFile,
+  resolveMediaPaths,
+  upsertSection,
+  writeNotesFile,
+} from "../lib/media-notes-io.js";
 
 // ─── Envelope helpers (mirror mind-map.ts) ────────────────────────
 
@@ -42,113 +45,6 @@ function err(message: string) {
     content: [{ type: "text" as const, text: JSON.stringify({ error: message }) }],
     isError: true as const,
   };
-}
-
-// ─── Path resolution (basename-only guard) ────────────────────────
-
-const MEDIA_NOTES_SUFFIX = ".notes.md";
-
-/**
- * Resolve `<projectDir>/media/<filename>` and its sidecar. Refuses any
- * filename that includes a path separator — callers are expected to pass a
- * bare basename, never a path. Returns the absolute paths.
- */
-function resolveMediaPaths(
-  projectDir: string,
-  filename: string,
-): { project: string; mediaPath: string; notesPath: string } | { error: string } {
-  const absProject = resolve(projectDir);
-  if (!existsSync(absProject) || !statSync(absProject).isDirectory()) {
-    return { error: `projectDir "${absProject}" is not a directory` };
-  }
-  if (filename.includes("/") || filename.includes("\\") || filename === "..") {
-    return { error: `filename must be a bare basename (got "${filename}")` };
-  }
-  const mediaPath = join(absProject, "media", filename);
-  const notesPath = `${mediaPath}${MEDIA_NOTES_SUFFIX}`;
-  return { project: absProject, mediaPath, notesPath };
-}
-
-// ─── Notes read/write (duplicated from cli/media-notes.ts) ────────
-
-interface FrontmatterSplit {
-  frontmatter: string;
-  body: string;
-}
-
-function splitFrontmatter(raw: string): FrontmatterSplit | null {
-  const trimmed = raw.replace(/^﻿/, "");
-  if (!trimmed.startsWith("---")) return null;
-  const lines = trimmed.split(/\r?\n/);
-  if (lines[0].trim() !== "---") return null;
-  let closeIdx = -1;
-  for (let i = 1; i < lines.length; i++) {
-    if (lines[i].trim() === "---") {
-      closeIdx = i;
-      break;
-    }
-  }
-  if (closeIdx === -1) return null;
-  return {
-    frontmatter: lines.slice(1, closeIdx).join("\n"),
-    body: lines.slice(closeIdx + 1).join("\n").replace(/^\n+/, ""),
-  };
-}
-
-function readNotesFile(notesPath: string): MediaNotes | null {
-  if (!existsSync(notesPath)) return null;
-  const raw = readFileSync(notesPath, "utf-8");
-  const split = splitFrontmatter(raw);
-  if (split === null) return null;
-  let parsed: unknown;
-  try {
-    parsed = parseYaml(split.frontmatter);
-  } catch {
-    return null;
-  }
-  const validated = MediaNotesFrontmatterSchema.safeParse(parsed);
-  if (!validated.success) return null;
-  return { frontmatter: validated.data, body: split.body };
-}
-
-function writeNotesFile(notesPath: string, notes: MediaNotes): void {
-  const yamlText = stringifyYaml(notes.frontmatter);
-  const body = notes.body.endsWith("\n") ? notes.body : `${notes.body}\n`;
-  writeFileSync(notesPath, `---\n${yamlText}---\n\n${body}`, "utf-8");
-}
-
-function upsertSection(body: string, heading: string, newBlock: string): string {
-  const lines = body.split(/\r?\n/);
-  let startIdx = -1;
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].trim() === heading) {
-      startIdx = i;
-      break;
-    }
-  }
-  if (startIdx === -1) {
-    const existing = body.trimEnd();
-    return existing.length > 0 ? `${existing}\n\n${newBlock.trimEnd()}\n` : `${newBlock.trimEnd()}\n`;
-  }
-  let endIdx = lines.length;
-  for (let i = startIdx + 1; i < lines.length; i++) {
-    if (lines[i].startsWith("## ")) {
-      endIdx = i;
-      break;
-    }
-  }
-  const before = lines.slice(0, startIdx);
-  const after = lines.slice(endIdx);
-  const replacement = newBlock.split(/\r?\n/);
-  while (replacement.length > 0 && replacement[replacement.length - 1] === "") {
-    replacement.pop();
-  }
-  const joined = [...before, ...replacement];
-  if (after.length > 0 && after[0].startsWith("## ")) {
-    joined.push("");
-  }
-  joined.push(...after);
-  return joined.join("\n").replace(/\n+$/, "\n");
 }
 
 // ─── Tool registration ───────────────────────────────────────────

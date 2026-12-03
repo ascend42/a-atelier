@@ -43,6 +43,52 @@ export const MediaNotesConstraintsSchema = z.object({
 export type MediaNotesConstraints = z.infer<typeof MediaNotesConstraintsSchema>;
 
 /**
+ * Generation provenance for a media file produced by an EXTERNAL generator
+ * (Higgsfield, fal, etc.). #generated-asset-ledger.
+ *
+ * Atelier never calls a generator itself (TD-088): the agent runs the
+ * generator, downloads the output, and registers it. This block records what
+ * the agent reports — Atelier does not verify it against the provider.
+ */
+export const MediaGenerationSchema = z.object({
+  /** Generator / provider id, e.g. "higgsfield", "fal". */
+  tool: z.string().min(1),
+  /** Model id within the tool, e.g. "soul", "flux-pro". */
+  model: z.string().min(1).optional(),
+  /** Prompt the output was generated from. */
+  prompt: z.string().optional(),
+  /** Negative prompt, when the tool supports one. */
+  negative_prompt: z.string().optional(),
+  /** Seed — string or number, since providers disagree. */
+  seed: z.union([z.string(), z.number()]).optional(),
+  /** Any other tool parameters (aspect ratio, duration, style, ...). */
+  params: z.record(z.string(), z.unknown()).optional(),
+  /** URL the output was downloaded from (may expire; kept as provenance). */
+  source_url: z.string().optional(),
+  /** Provider job / request id. */
+  job_id: z.string().optional(),
+  /**
+   * Media basenames (in the same project's media/) used as inputs, or that
+   * this output is a variant of. Rewritten by the rename cascade.
+   */
+  parents: NonEmptyStringListSchema.optional(),
+  /** ISO 8601 timestamp of generation (as reported by the agent). */
+  generated_at: z.string().optional(),
+}).strict();
+
+export type MediaGeneration = z.infer<typeof MediaGenerationSchema>;
+
+/**
+ * Review state of a media file against the deliverables it is a candidate for.
+ *   candidate — registered, not yet reviewed
+ *   picked    — chosen for its `for` slot(s)
+ *   rejected  — reviewed and not chosen
+ *   final     — locked in for delivery
+ */
+export const MediaAssetStatusSchema = z.enum(["candidate", "picked", "rejected", "final"]);
+export type MediaAssetStatus = z.infer<typeof MediaAssetStatusSchema>;
+
+/**
  * Frontmatter shape — the typed half of a `<file>.notes.md`. Required fields
  * (file/added/added_by) are written by `scaffoldMediaNotes` at ingest time;
  * everything else accumulates over the life of the project.
@@ -58,6 +104,17 @@ export const MediaNotesFrontmatterSchema = z.object({
   tags: NonEmptyStringListSchema.default([]),
   /** Optional do_not / prefer_for object. Absent means "no rules yet." */
   constraints: MediaNotesConstraintsSchema.optional(),
+  /** Generation provenance — present only for externally generated files. */
+  generation: MediaGenerationSchema.optional(),
+  /** Review state. Absent means "not part of a review" (e.g. hand-ingested footage). */
+  status: MediaAssetStatusSchema.optional(),
+  /**
+   * Deliverable / slot refs this file is a candidate for — free text such as
+   * `episodes/012-guest/thumbnail` or `kit/intro-card`.
+   */
+  for: NonEmptyStringListSchema.optional(),
+  /** Groups the candidates produced by one generation run. */
+  batch: z.string().min(1).optional(),
 }).strict();
 
 export type MediaNotesFrontmatter = z.infer<typeof MediaNotesFrontmatterSchema>;

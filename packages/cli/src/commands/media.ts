@@ -12,8 +12,10 @@ import {
 } from "../lib/media-project.js";
 import {
   notesPathFor,
+  readMediaNotes,
   scaffoldMediaNotes,
 } from "../lib/media-notes.js";
+import type { MediaAssetStatus } from "@a-company/atelier-schema";
 import { transcribeProject, type TranscribeOptions, type TranscribeResult } from "./transcribe.js";
 
 /**
@@ -92,7 +94,7 @@ export function mediaCommand(program: Command): void {
     .action((opts: { project?: string; json?: boolean }) => {
       try {
         const projectDir = resolveProjectDir(opts.project ?? process.cwd());
-        const entries = listMediaFiles(projectDir);
+        const entries = listMediaWithLedger(projectDir);
         if (opts.json) {
           console.log(JSON.stringify(entries, null, 2));
         } else {
@@ -102,7 +104,7 @@ export function mediaCommand(program: Command): void {
           }
           console.log(`media/ in ${projectDir}:`);
           for (const e of entries) {
-            console.log(`  ${e.kind.padEnd(6)} ${formatBytes(e.sizeBytes).padStart(10)}  ${e.name}`);
+            console.log(formatListLine(e));
           }
           console.log("");
           console.log(`${entries.length} file${entries.length === 1 ? "" : "s"}.`);
@@ -308,6 +310,44 @@ export function runMediaNote(opts: { file: string; projectDir: string }): RunMed
     return { notesPath, editorLaunched: false, scaffolded };
   }
   return { notesPath, editorLaunched: true, scaffolded };
+}
+
+// ─── media list + generated-asset ledger (#generated-asset-ledger) ─
+
+/** A `listMediaFiles` entry plus the ledger fields from its sidecar, when present. */
+export interface MediaListLedgerEntry extends MediaListEntry {
+  status?: MediaAssetStatus;
+  for?: string[];
+  batch?: string;
+  /** `generation.tool` — the external generator that produced the file. */
+  generatedBy?: string;
+}
+
+/**
+ * `listMediaFiles` joined with each file's sidecar ledger fields. Missing or
+ * malformed sidecars simply contribute nothing (listing never fails on notes).
+ */
+export function listMediaWithLedger(projectDir: string): MediaListLedgerEntry[] {
+  return listMediaFiles(projectDir).map((e) => {
+    const fm = readMediaNotes(notesPathFor(e.absPath))?.frontmatter;
+    if (fm === undefined) return e;
+    return {
+      ...e,
+      ...(fm.status !== undefined ? { status: fm.status } : {}),
+      ...(fm.for !== undefined ? { for: fm.for } : {}),
+      ...(fm.batch !== undefined ? { batch: fm.batch } : {}),
+      ...(fm.generation !== undefined ? { generatedBy: fm.generation.tool } : {}),
+    };
+  });
+}
+
+/** One human-readable `atelier media list` line. */
+export function formatListLine(e: MediaListLedgerEntry): string {
+  const extras: string[] = [];
+  if (e.status !== undefined) extras.push(e.status);
+  if (e.generatedBy !== undefined) extras.push(`gen:${e.generatedBy}`);
+  const suffix = extras.length > 0 ? `  [${extras.join(" ")}]` : "";
+  return `  ${e.kind.padEnd(6)} ${formatBytes(e.sizeBytes).padStart(10)}  ${e.name}${suffix}`;
 }
 
 // ─── Internal helpers ────────────────────────────────────────────
