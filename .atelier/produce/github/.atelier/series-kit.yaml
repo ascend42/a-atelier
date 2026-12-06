@@ -1,0 +1,290 @@
+# Series kit: github. Source of truth; PLAN.md and MAP.html are rendered from it.
+# Goals and brief confirmed by the creator 2026-12-04 ("That's it"), session 2026-12-04-kit.
+version: 1
+series: github
+extends: brand # Atelier's own kit: .atelier/brand/brand.yaml
+goals:
+  - id: g1
+    goal: "get more devs to star and try atelier"
+    success: "installs on the public npm cross referenced to the stars"
+    by: 2027-03-04
+    baseline:
+      {
+        checked: 2026-12-04,
+        npm_downloads_last_month: 700,
+        npm_downloads_last_week: 551,
+        github_stars: 0,
+        note: "downloads include own release smoke-test installs"
+      }
+  - id: g2
+    goal: "understand it's usages and maybe even the process of 'how to actually use it' ... how to work
+      in a true 'agentic flow'"
+    success: "id just be happy if the number increased because id probably hear through some medium if
+      there were problems"
+    measure_as: g1 # same numbers, per the creator
+    by: 2027-03-04
+  - id: g3
+    goal: "README and getting started: lead with the studio, show motion, add a v2 getting-started, so
+      visitors land on the real product"
+    success: "shipped / not shipped"
+    origin: "proposed by Patrick (POSITIONING.md), approved by the creator 2026-12-04"
+brief:
+  audience: "devs can range from barely understanding github to seasoned devs that are already
+    embedded in the agentic work flow"
+  positioning:
+    line: "A design and content studio your coding agent runs."
+    method: "Watch an agent team do real work, then do it yourself: show real sessions end to end."
+    decided: { by: creator, date: 2026-12-04, source: POSITIONING.md }
+  have:
+    [
+      ".atelier/brand (marks, brand.html)",
+      ".atelier/brand/motion (reveal.mp4, reveal.gif, reveal.atelier)",
+      "README.md (no images/video)",
+      "docs/keynote/atelier (4 clips; check claims before reuse)",
+      "examples/*.atelier",
+      "creator/ demo workspace",
+      "the tool itself: CLI, skills, MCP"
+    ]
+  constraints:
+    time_per_week: null # gap: not stated
+    credits: "Higgsfield Lite, 100 credits; every run quoted and approved first"
+    format: "screen and motion only, no camera"
+  wont_do: [] # none stated
+  cta: "Questions or opportunities? DM ascend.ig on Instagram."
+  brand_rule:
+    - "Real captures of the tool are always real recordings; generation never stands in for the
+      terminal, boards, UI or renders."
+    - "The compass mark is never redrawn, restyled or animated by a model; use
+      .atelier/brand/marks/*.svg and motion/reveal.mp4 only."
+    - "Vermilion accent only on the arc (brand.yaml misuse rules)."
+platforms: [ github-readme, github-docs, github-social-preview, github-releases, npm, instagram-reels ]
+pieces:
+  # proposed 2026-12-04; awaiting keep / cut / change per piece
+  - id: readme-front-door
+    goals: [ g3, g1 ]
+    platform: github-readme
+    cadence: one-off, then kept current each release
+    why: "Every piece points here; today it opens with 'AI-native animation engine' and buries the
+      studio."
+    status: kept
+    recipe:
+      source: written
+      makers:
+        - quill
+      generation: null
+      review: creator picks at the piece checkpoint
+      decided_by: creator
+      decided: 2026-12-04
+  - id: readme-hero-clip
+    goals: [ g1, g2, g3 ]
+    platform: github-readme
+    cadence: one-off; re-cut on a major release
+    why: "A 15-20 s real terminal-to-render loop at the top shows install-to-output before anyone
+      reads."
+    verify: [ "GitHub README inline video/GIF size limits (not in platforms.md)" ]
+    status: kept
+    recipe:
+      source: footage
+      makers:
+        - iris
+      note: real terminal-to-render capture
+      generation: null
+      review: creator picks at the piece checkpoint
+      decided_by: creator
+      decided: 2026-12-04
+  - id: getting-started-v2
+    goals: [ g3, g2 ]
+    platform: github-docs
+    cadence: one-off
+    why: "The only guide is v1 with a retirement banner; newcomers need two commands and one first ask."
+    status: kept
+    recipe:
+      source: written
+      makers:
+        - quill
+      generation: null
+      review: creator picks at the piece checkpoint
+      decided_by: creator
+      decided: 2026-12-04
+  - id: npm-readme
+    goals: [ g1, g3 ]
+    platform: npm
+    cadence: one-off, then each release
+    why: "npm shows packages/cli/README.md, which still says 'Version 0.1.0' and 'validate, info,
+      still'."
+    status: kept
+    recipe:
+      source: written
+      makers:
+        - quill
+      generation: null
+      review: creator picks at the piece checkpoint
+      decided_by: creator
+      decided: 2026-12-04
+  - id: social-preview
+    goals: [ g1 ]
+    platform: github-social-preview
+    cadence: one-off
+    why: "Every shared repo link shows this card; the lockup plus the one line makes the link worth
+      clicking."
+    verify: [ "GitHub social preview size (1280x640 commonly cited; not in platforms.md)" ]
+    status: done
+    recipe:
+      source: mix
+      makers:
+        - lux
+        - iris
+      note: generated backdrop behind the real lockup SVG and the positioning line
+      generation:
+        allowed: backdrops + motion textures; no people, no faces, no product UI, no marks
+        likeness: none (no people generated)
+        model: Higgsfield image default (gpt_image_2_6) unless a test shows otherwise
+        look: "brand-led, Lux writes prompts: paper and ink, quiet, drafting-tool textures, vermilion kept
+          off generated areas"
+        disclosure: PROVENANCE.md lists every generated part; checklist flags platform AI labels where they
+          exist (rules verify)
+      review: creator picks at the piece checkpoint
+      decided_by: creator
+      decided: 2026-12-04
+    final: pieces/social-preview/package/social-preview.png
+    picked: B construction-study (creator, 2026-12-04)
+  - id: session-walkthrough
+    goals: [ g2, g1 ]
+    platform: [ github-docs, instagram-reels ]
+    cadence: "first one now (this kit); then monthly if time allows (time budget unstated)"
+    why: "C as the method: one real session cut to 60-90 s teaches the agentic flow and proves the crew;
+      Reels because the CTA lives on Instagram."
+    rules: [ short-safe-zone, reels-safe-zone ]
+    status: kept
+    recipe:
+      source: mix
+      makers:
+        - patrick
+        - iris
+        - lux
+      note: real session footage; title/end cards and card motion textures may be generated
+      generation:
+        allowed: backdrops + motion textures; no people, no faces, no product UI, no marks
+        likeness: none (no people generated)
+        model: Higgsfield image default (gpt_image_2_6) unless a test shows otherwise
+        look: "brand-led, Lux writes prompts: paper and ink, quiet, drafting-tool textures, vermilion kept
+          off generated areas"
+        disclosure: PROVENANCE.md lists every generated part; checklist flags platform AI labels where they
+          exist (rules verify)
+      review: creator picks at the piece checkpoint
+      decided_by: creator
+      decided: 2026-12-04
+  - id: release-post
+    goals: [ g1 ]
+    platform: github-releases
+    cadence: per release
+    why: "Releases already happen; plain notes plus a short real clip give watchers a reason to star and
+      return."
+    status: kept
+    recipe:
+      source: mix
+      makers:
+        - quill
+        - iris
+        - lux
+      note: notes + real clip + title card on a generated backdrop
+      generation:
+        allowed: backdrops + motion textures; no people, no faces, no product UI, no marks
+        likeness: none (no people generated)
+        model: Higgsfield image default (gpt_image_2_6) unless a test shows otherwise
+        look: "brand-led, Lux writes prompts: paper and ink, quiet, drafting-tool textures, vermilion kept
+          off generated areas"
+        disclosure: PROVENANCE.md lists every generated part; checklist flags platform AI labels where they
+          exist (rules verify)
+      review: creator picks at the piece checkpoint
+      decided_by: creator
+      decided: 2026-12-04
+generation_budget:
+  cap: none
+  rule: every Higgsfield run quoted via `higgsfield generate cost` and approved by the creator first
+  account: Higgsfield Lite, 100 credits at 2026-12-04
+pieces_location: .atelier/produce/github/pieces/<id>/ (finals copied to where they are used)
+looks:
+  # §2d skipped for now (creator, 2026-12-04)
+  social-preview: { status: in-progress, owner: lux, where: pieces/social-preview/, candidates: 3 }
+  session-walkthrough: { status: pending, owner: lux }
+  release-post: { status: pending, owner: lux }
+  readme-hero-clip: { status: pending, owner: lux }
+  readme-front-door: { status: pending, owner: quill, note: "voice and structure" }
+  getting-started-v2: { status: pending, owner: quill }
+  npm-readme: { status: pending, owner: quill }
+kit_reel: { status: skipped, why: "no templated visual piece has a decided look yet" }
+rules:
+  # compiled from atelier-produce/reference/platforms.md 2026-12-04
+  - {
+      id: short-safe-zone,
+      applies: [ session-walkthrough ],
+      rule: "captions and key action inside x 120-888, y 288-1248 at 1080x1920",
+      source: "derived from platforms.md safe-zone rows",
+      checked: 2026-10-17
+    }
+  - {
+      id: reels-safe-zone,
+      applies: [ session-walkthrough ],
+      rule: "Reels: top 14% (269), bottom 35% (672), sides 6% (65) px",
+      source: "facebook.com/business/ads-guide/update/video/instagram-reels",
+      checked: 2026-10-17
+    }
+  - {
+      id: social-native-captions,
+      applies: [ session-walkthrough ],
+      rule: "social clips carry captions (most feed video is watched muted)",
+      source: "craft (Lux)",
+      checked: null
+    }
+  - {
+      id: meta-ai-disclosure,
+      applies: [ session-walkthrough ],
+      rule: "Instagram: an AI label may apply; check Meta's current policy",
+      source: null,
+      checked: null,
+      verify: true
+    }
+  - {
+      id: github-ai-disclosure,
+      applies: [ social-preview, release-post, session-walkthrough ],
+      rule: "no GitHub AI-label setting known; PROVENANCE.md covers disclosure",
+      source: null,
+      checked: null,
+      verify: true
+    }
+  - {
+      id: github-social-preview-size,
+      applies: [ social-preview ],
+      rule: "1280x640 commonly cited; not in platforms.md",
+      source: null,
+      checked: null,
+      verify: true
+    }
+  - {
+      id: github-readme-media,
+      applies: [ readme-hero-clip, readme-front-door ],
+      rule: "inline GIF/video size and format limits; not in platforms.md",
+      source: null,
+      checked: null,
+      verify: true
+    }
+next:
+  # decided by the creator 2026-12-04: "Both: preview now, pilot next"
+  now:
+    step: "social-preview Higgsfield test (the creator's request)"
+    status: in-progress
+    spend: { run: social-preview-run-1, quoted: 6, charged: 6, balance_after: 94 }
+    candidates: [ media/sp-drafting-table.png, media/sp-construction-study.png, media/sp-ink-wash-field.png ]
+  then:
+    step: "Pilot session-walkthrough with real footage only: screen-record one real crew session and cut
+      it to 60-90 s with a title card built from the real lockup SVG"
+    against: g2
+    why: "g2 has the least evidence (no measure of its own, no piece yet shows the agentic flow); this
+      is the cheapest piece that tests it"
+    cost: { time: "one real session recorded on screen, plus one review of the cut", credits: 0 }
+    recommended_by: patrick
+    accepted: { by: creator, date: 2026-12-04, as: "the step after the preview" }
+  creator_request: "run the Higgsfield test now via social-preview; done as next.now"
+
+# Held for later, not proposed now: brand-story (reveal + rounds), before/after design session. Each needs a goal-backed slot once the first set ships.

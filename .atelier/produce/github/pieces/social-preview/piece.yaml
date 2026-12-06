@@ -1,0 +1,14 @@
+piece: social-preview
+consent: { needed: false, why: "no people, no likeness; text-to-image prompts only, no input files" }
+generation_spend:
+  - run: social-preview-run-1
+    model: gpt_image_2_6
+    calls: 3
+    quoted: 6
+    quoted_via: "higgsfield generate cost (2 credits each)"
+    approved_by: creator
+    approved_at: 2026-12-04
+    status: charged
+    charged: 6
+    charged_check: "account balance 100 -> 94 (job JSON reports no cost)"
+    registered: [sp-drafting-table.png, sp-construction-study.png, sp-ink-wash-field.png]
