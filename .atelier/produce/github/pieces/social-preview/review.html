@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>social-preview: candidates A / B / C</title>
+<style>
+  :root { --paper:#f6f3ee; --ink:#1d1c1a; --muted:#6b675f; --rule:#d9d3c8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+         font:16px/1.55 Geist, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width:1360px; margin:0 auto; padding:56px 40px 96px; }
+  h1, h2, .letter { font-family:Fraunces, Georgia, serif; font-weight:420; letter-spacing:-0.02em; }
+  h1 { font-size:40px; line-height:1.1; margin:0 0 10px; }
+  h2 { font-size:24px; margin:72px 0 6px; padding-top:20px; border-top:1px solid var(--ink); }
+  .lede { max-width:760px; color:var(--muted); margin:0; }
+  .note { color:var(--muted); font-size:15px; max-width:820px; margin:0 0 24px; }
+  .pick { margin:36px 0 0; max-width:900px; font-size:17px; }
+  .pick b { font-family:Fraunces, Georgia, serif; font-weight:500; font-size:20px; }
+  .pick em { font-family:Fraunces, Georgia, serif; }
+  .spec { margin:16px 0 0; max-width:900px; font-size:16px; padding-left:16px; border-left:2px solid var(--ink); }
+  .nb { white-space:nowrap; }
+  a { color:inherit; }
+  :focus-visible { outline:2px solid var(--ink); outline-offset:4px; }
+
+  /* full size: stacked, 1:1 when the window allows */
+  .strip { display:grid; gap:56px; }
+  .strip figure { margin:0; }
+  .strip a { display:block; }
+  .strip img { width:1280px; max-width:100%; height:auto; display:block; }
+
+  figcaption { display:grid; grid-template-columns:56px 1fr; gap:0 16px; margin-top:14px; }
+  .letter { font-size:44px; line-height:1; grid-row:span 4; }
+  .dir { font-size:17px; }
+  .dir i { font-family:Fraunces, Georgia, serif; font-style:italic; color:var(--muted); font-size:15px; margin-left:8px; }
+  .meta { color:var(--muted); font-size:14px; font-variant-numeric:tabular-nums; }
+  .meta code { font:13px ui-monospace, "SF Mono", Menlo, monospace; color:var(--ink); }
+  .meta.oos { color:var(--ink); }
+
+  /* share size */
+  .share { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 400px)); gap:40px; }
+  .unfurl .which { font-family:Fraunces, Georgia, serif; font-size:22px; line-height:1; margin:0 0 10px; }
+  .unfurl img { width:100%; height:auto; aspect-ratio:2/1; display:block; border-radius:6px; }
+  .unfurl .site { font-size:12px; color:var(--muted); margin-top:8px; }
+  .unfurl .t { font-weight:600; font-size:14px; }
+  .unfurl .d { font-size:13px; color:var(--muted); }
+
+  /* crop guides: percentages of a 1280x640 card */
+  .guides { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 640px)); gap:40px; }
+  .g { position:relative; width:100%; max-width:640px; aspect-ratio:2/1; }
+  .g img { width:100%; height:100%; display:block; }
+  .g .side { position:absolute; top:0; bottom:0; width:2.27%; background:rgba(29,28,26,.45); }
+  .g .side.l { left:0; } .g .side.r { right:0; }
+  .g .sq { position:absolute; top:0; bottom:0; left:25%; width:50%; border-left:1px dashed var(--ink); border-right:1px dashed var(--ink); }
+  .g .safe { position:absolute; left:9.375%; top:12.5%; width:81.25%; height:75%; outline:1px solid rgba(29,28,26,.55); }
+  .g .quiet { position:absolute; left:21.875%; top:9.375%; width:56.25%; height:83.9%; outline:1px dotted rgba(29,28,26,.8); }
+  .g-label { font-family:Fraunces, Georgia, serif; font-size:18px; margin:0 0 6px; }
+  .key { display:flex; gap:8px 28px; flex-wrap:wrap; font-size:14px; color:var(--muted); margin:0 0 18px; }
+  .key span::before { content:""; display:inline-block; width:22px; height:0; vertical-align:middle; margin-right:8px; }
+  .key .k1::before { height:10px; background:rgba(29,28,26,.45); }
+  .key .k2::before { border-top:1px dashed var(--ink); }
+  .key .k3::before { border-top:1px solid rgba(29,28,26,.55); }
+  .key .k4::before { border-top:1px dotted var(--ink); }
+
+  .tablewrap { overflow-x:auto; }
+  table { border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; margin-top:8px; }
+  th, td { text-align:left; padding:8px 22px 8px 0; border-bottom:1px solid var(--rule); vertical-align:top; }
+  thead th { font-weight:500; color:var(--muted); }
+  tbody th { font-family:Fraunces, Georgia, serif; font-weight:500; font-size:18px; }
+  td.f { font-style:italic; }
+
+  @media (max-width:720px) {
+    .wrap { padding:32px 18px 64px; }
+    h1 { font-size:30px; }
+    .col-file { display:none; }
+    th, td { padding-right:14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Social preview: three candidates</h1>
+<p class="lede">Series <code>github</code>, piece <code>social-preview</code>. Each candidate is a generated backdrop under the real
+<code>horizontal.svg</code> lockup and the positioning line, laid out per LAYOUT.md at 1280&nbsp;×&nbsp;640. Pick one at the piece checkpoint.</p>
+
+<p class="pick"><b>Lux recommends B, construction-study.</b> It is the only backdrop that draws on our own trade: the compass's construction arcs without the compass. It holds the line at 13:1 with the lightest lift. Caveat: at share size the arcs mostly fade and B reads as plain warm paper, with the lockup carrying it.
+<em>Runner-up: C</em> has the most contrast and the most presence at share size, but reads more as "nice paper" than as Atelier.</p>
+
+<p class="spec"><strong>All three are out of spec.</strong> None meets LAYOUT's quiet-zone rule (min luminance 0.70, texture within ±4&nbsp;%, local contrast at most 8&nbsp;%).
+For B and C the misses are at the zone's outer corners, where the arcs or the wash reach in, away from the text. A also misses under the text: the floor is 0.690 under the line, and the paper grain is ±5.8&nbsp;%.
+Picking one means one of two things: relax the rule (for example, judge only the area under the text) or lift further, past LAYOUT's 60&nbsp;% ceiling. That is the creator's call.</p>
+
+<h2>Full size</h2>
+<p class="note">These show 1:1 when the window is at least 1360&nbsp;px wide. Click a card to open the PNG at true size.</p>
+<div class="strip">
+  <figure>
+    <a href="candidates/A-drafting-table.png"><img src="candidates/A-drafting-table.png" width="1280" height="640" alt="Candidate A: drafting-table backdrop with the Atelier lockup and line"></a>
+    <figcaption><span class="letter">A</span>
+      <span class="dir">drafting-table <i>material, photographic</i></span>
+      <span class="meta">gpt_image_2_6 · 16:9 2k high · 2&nbsp;credits · job <code>b0b04437</code> · paper lift <span class="nb">60&nbsp;%</span> · <span class="nb">805&nbsp;KB</span></span>
+      <span class="meta oos">Out of spec: quiet zone and the floor under the text (0.690, grain ±5.8&nbsp;%).</span>
+      <span class="meta">Provenance: backdrop generated (Higgsfield gpt_image_2_6, run social-preview-run-1, 2026-12-04); lockup and line are brand-original.</span>
+    </figcaption>
+  </figure>
+  <figure>
+    <a href="candidates/B-construction-study.png"><img src="candidates/B-construction-study.png" width="1280" height="640" alt="Candidate B: construction-study backdrop with the Atelier lockup and line"></a>
+    <figcaption><span class="letter">B</span>
+      <span class="dir">construction-study <i>geometry, line-led · recommended</i></span>
+      <span class="meta">gpt_image_2_6 · 16:9 2k high · 2&nbsp;credits · job <code>db47154a</code> · paper lift <span class="nb">40&nbsp;%</span> · <span class="nb">777&nbsp;KB</span></span>
+      <span class="meta oos">Out of spec: quiet zone, at its top-right and bottom-left corners where the arcs enter. Under the text it passes.</span>
+      <span class="meta">Provenance: backdrop generated (Higgsfield gpt_image_2_6, run social-preview-run-1, 2026-12-04); lockup and line are brand-original.</span>
+    </figcaption>
+  </figure>
+  <figure>
+    <a href="candidates/C-ink-wash-field.png"><img src="candidates/C-ink-wash-field.png" width="1280" height="640" alt="Candidate C: ink-wash-field backdrop with the Atelier lockup and line"></a>
+    <figcaption><span class="letter">C</span>
+      <span class="dir">ink-wash-field <i>tone, no lines</i></span>
+      <span class="meta">gpt_image_2_6 · 16:9 2k high · 2&nbsp;credits · job <code>4ea8ce43</code> · paper lift <span class="nb">60&nbsp;%</span> · <span class="nb">959&nbsp;KB</span></span>
+      <span class="meta oos">Out of spec: quiet zone, at its corners where the wash enters. Under the text it passes.</span>
+      <span class="meta">Provenance: backdrop generated (Higgsfield gpt_image_2_6, run social-preview-run-1, 2026-12-04); lockup and line are brand-original.</span>
+    </figcaption>
+  </figure>
+</div>
+
+<h2>At share size</h2>
+<p class="note">About 400&nbsp;px wide, which is how most link unfurls show the card (Slack, Discord, iMessage). The text under each card is a stand-in for what the host shows.</p>
+<div class="share">
+  <div class="unfurl"><p class="which">A</p><img src="candidates/A-drafting-table.png" alt="Candidate A at share size"><div class="site">github.com</div><div class="t">GitHub - ascend42/a-atelier</div><div class="d">A design and content studio your coding agent runs.</div></div>
+  <div class="unfurl"><p class="which">B</p><img src="candidates/B-construction-study.png" alt="Candidate B at share size"><div class="site">github.com</div><div class="t">GitHub - ascend42/a-atelier</div><div class="d">A design and content studio your coding agent runs.</div></div>
+  <div class="unfurl"><p class="which">C</p><img src="candidates/C-ink-wash-field.png" alt="Candidate C at share size"><div class="site">github.com</div><div class="t">GitHub - ascend42/a-atelier</div><div class="d">A design and content studio your coding agent runs.</div></div>
+</div>
+
+<h2>Crop guides</h2>
+<p class="note">The type spans x 379–893 and y 156–511 on all three. Inside the 1.91:1 crop that leaves 350&nbsp;px on the left and 358&nbsp;px on the right; inside the centred square, 59&nbsp;px left and 67&nbsp;px right. Text survives both crops. Only A has dark backdrop detail (the steel rule) inside the 1.91:1 crop, and it is harmless.</p>
+<div class="key"><span class="k1">1.91:1 side crop (29&nbsp;px each side)</span><span class="k2">centred 640&nbsp;×&nbsp;640 square</span><span class="k3">type-safe area</span><span class="k4">quiet zone</span></div>
+<div class="guides">
+  <div><p class="g-label">A</p><div class="g"><img src="candidates/A-drafting-table.png" alt="A with crop guides"><div class="side l"></div><div class="side r"></div><div class="sq"></div><div class="safe"></div><div class="quiet"></div></div></div>
+  <div><p class="g-label">B</p><div class="g"><img src="candidates/B-construction-study.png" alt="B with crop guides"><div class="side l"></div><div class="side r"></div><div class="sq"></div><div class="safe"></div><div class="quiet"></div></div></div>
+  <div><p class="g-label">C</p><div class="g"><img src="candidates/C-ink-wash-field.png" alt="C with crop guides"><div class="side l"></div><div class="side r"></div><div class="sq"></div><div class="safe"></div><div class="quiet"></div></div></div>
+</div>
+
+<h2>Measurements</h2>
+<p class="note">All figures are measured on the graded backdrop (after the lift, before the type goes on). Luminance is WCAG relative luminance. Texture is (p99&nbsp;−&nbsp;p1)&nbsp;/&nbsp;2&nbsp;/&nbsp;mean. Contrast uses the darkest backdrop pixel under each element, so it is the worst case.
+Thresholds come from LAYOUT.md: luminance at least 0.70, texture within ±4&nbsp;%, local contrast at most 8&nbsp;%, ink at least 7:1, arc at least 3:1.</p>
+<div class="tablewrap" tabindex="0" role="region" aria-label="Measurements table, scrolls sideways">
+<table>
+  <thead><tr><th scope="col">Card</th><th scope="col">Lift</th><th scope="col">Under text block: min L / mean L / texture</th><th scope="col">Whole quiet zone: min L / p1 L / texture / local max</th><th scope="col">Ink line, worst (mean)</th><th scope="col">Arc, worst (mean)</th><th scope="col">Red/orange px</th><th scope="col" class="col-file">File</th></tr></thead>
+  <tbody>
+  <tr><th scope="row">A</th><td class="nb">60&nbsp;%</td><td class="f">0.690 / 0.806 / <span class="nb">±5.8&nbsp;%</span> (fails floor and texture)</td><td class="f">0.587 / 0.691 / <span class="nb">±9.9&nbsp;%</span> / <span class="nb">10.0&nbsp;%</span> (fails)</td><td class="nb">12.0:1 (13.8)</td><td><span class="nb">3.90:1 (4.24)</span>; <span class="nb">2.87:1</span> before the lift</td><td>0</td><td class="nb col-file">805&nbsp;KB</td></tr>
+  <tr><th scope="row">B</th><td class="nb">40&nbsp;%</td><td>0.707 / 0.804 / <span class="nb">±3.2&nbsp;%</span> (passes)</td><td class="f">0.521 / 0.728 / <span class="nb">±5.9&nbsp;%</span> / <span class="nb">10.3&nbsp;%</span> (fails at the corners where the arcs enter)</td><td class="nb">13.0:1 (13.8)</td><td class="nb">4.04:1 (4.23)</td><td>0</td><td class="nb col-file">777&nbsp;KB</td></tr>
+  <tr><th scope="row">C</th><td class="nb">60&nbsp;%</td><td>0.815 / 0.885 / <span class="nb">±3.0&nbsp;%</span> (passes)</td><td class="f">0.600 / 0.770 / <span class="nb">±7.9&nbsp;%</span> / <span class="nb">10.9&nbsp;%</span> (fails at the corners where the wash enters)</td><td class="nb">14.2:1 (15.1)</td><td class="nb">4.48:1 (4.62)</td><td>0</td><td class="nb col-file">959&nbsp;KB</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="note" style="margin-top:14px">The arc renders at #c2410c on all three (measured about 194, 65–68, 13–16, within anti-aliasing). Provenance and the grade details are in PROVENANCE.md.</p>
+
+</div>
+</body>
+</html>

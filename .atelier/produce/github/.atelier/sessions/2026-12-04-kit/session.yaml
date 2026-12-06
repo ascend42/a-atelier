@@ -1,0 +1,36 @@
+id: 2026-12-04-kit
+series: github
+purpose: "Promo and visual material for Atelier's GitHub, made with atelier produce (goals-first flow, repo skill at packages/cli/templates/studio/skills/atelier-produce/SKILL.md)"
+started: 2026-12-04
+routing: "new series (no kit) -> goals-first kit"
+interview:
+  - q: "1/6 What's this series for?"
+    a: "get more devs to star and try atelier, understand it's usages and maybe even the process of 'how to actually use it' which i've found in my experience working with a lot of people recently that genuinely have a poor understandng about how to work in a true 'agentic flow' to have agents such as yourself output their desired outcomes"
+  - q: "2/6 Who should be watching, and what do they already know?"
+    a: "devs can range from barely understanding github to seasoned devs that are already embedded in the agentic work flow"
+  - q: "3/6 Ninety days from now, what would tell you it's working?"
+    a: "installs on the public npm cross referenced to the stars"
+baseline:
+  checked: 2026-12-04
+  npm_downloads_last_month: { value: 700, window: "2026-11-04..2026-12-03", source: "api.npmjs.org", note: "includes own release smoke-test installs" }
+  npm_downloads_last_week: { value: 551, window: "2026-11-27..2026-12-03", source: "api.npmjs.org" }
+  github_stars: { value: 0, repo: "ascend42/a-atelier (public)", source: "gh repo view" }
+  - q: "3/6 follow-up: how would you tell the agentic-flow understanding part is working?"
+    a: "yeah on that end im not too sure honestly id just be happy if the number increased because id probably hear through some medium if there were problems"
+  - q: "4/6 What do you already have to work with?"
+    a: "probably could have them know they could dm me on instagram ascend.ig for questions / opportunties etc"
+  - q: "4/6 follow-up: is that the full set, and on camera or voice?"
+    a: "thats the set, screen and motion only no camera"
+    inventory: [".atelier/brand (marks, brand.html)", ".atelier/brand/motion (reveal.mp4, reveal.gif, reveal.atelier)", "README.md (420 lines, no images/GIF/video)", "docs/keynote (atelier, paradigm, ...)", "examples/*.atelier", "creator/ demo workspace", "the tool itself: CLI, studio, MCP"]
+  - q: "5/6 How much time a week, and what budget, generation credits included? (Lite, 100 credits)"
+    a: "yes please go for it"
+    read_as: "credits may be spent on this series; time per week not stated (gap). Every Higgsfield run is still quoted and approved first (standing rule from 2026-12-03)."
+  - q: "6/6 Anything you won't do?"
+    a: "currently id like the teams thought on how we market what atelier is/what is does/who it's for/ and how we showcase us"
+    read_as: "no won't-do stated; creator asks the crew for positioning: what Atelier is, what it does, who it's for, how we showcase it"
+positioning:
+  decided_by: creator
+  choice: "A as the line, C as the method"
+  line: "A design and content studio your coding agent runs"
+  method: "show a real agent session end to end"
+  source: POSITIONING.md

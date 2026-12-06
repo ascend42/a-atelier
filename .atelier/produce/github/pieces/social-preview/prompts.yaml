@@ -1,0 +1,115 @@
+# social-preview: backdrop prompts (Lux). NOT RUN. Each run is quoted with `generate cost` and approved by the creator first.
+# Layout and quiet zone: LAYOUT.md. Backdrop only; the lockup SVG and the line are composited on top, never generated.
+version: 1
+piece: social-preview
+written_by: lux
+date: 2026-12-04
+status: awaiting-cost-approval
+
+flags:
+  # From `higgsfield model get gpt_image_2_6` (2026-12-04): aspect_ratio enum has no 2:1.
+  # 16:9 then centre-crop to 2:1 loses only ~5.5% top and bottom; prompts keep detail off those edges.
+  # (21:9 would lose ~14% of width instead, cutting into the edge detail that carries each direction.)
+  aspect_ratio: "16:9"
+  resolution: 2k        # headroom for the crop + downscale to 1280x640; 1k (default) is marginal after cropping
+  quality: high         # schema default is low; paper grain is the whole picture here. Fall back to medium if the quote is too high.
+  batch_size: 1         # "count 1"
+  output_format: png
+  output: >-
+    `generate create` has no output-path flag; with --wait it prints the result URL. Run with --json,
+    then download: curl -L -o pieces/social-preview/backdrops/<id>.png "<url>" and record the job id in PROVENANCE.md.
+
+shared_rules:
+  - "no text, no letters, no numbers, no logos, no marks, no people, no hands, no UI (stated in every prompt, plus positive phrasing per the skill's guidance)"
+  - "calm, near-bare paper across the centre (LAYOUT.md quiet zone x 280-1000, y 60-597); detail only at the outer edges"
+  - "neutral paper, graphite and grey only: no red, orange or rust, so the vermilion arc stays the only accent"
+  - "no drafting compass object, no A shapes, no apex where two lines meet: the mark is never redrawn or echoed by a model"
+
+directions:
+  - id: drafting-table
+    axis: material (photographic, tactile)
+    prompt: >-
+      Overhead flat-lay photograph of a large sheet of warm off-white cold-press drafting paper filling the
+      entire frame, fine paper tooth and fibre visible, soft cool north-light from the upper left. Only at the
+      far left and far right edges, partly cut off by the frame: the edge of a plain unmarked clear acrylic set
+      square, a plain unmarked steel straightedge and a few graphite pencil shavings. The central two-thirds of
+      the frame is bare, evenly lit, empty paper with very low contrast, calm and uninhabited. Muted palette of
+      paper white, graphite and soft grey shadow only. Quiet, exacting studio mood, tack-sharp texture. No text,
+      no letters, no numbers, no logos, no marks, no people, no hands, no UI, no red or orange tones.
+    model: gpt_image_2_6
+    model_why: "skill default for high-fidelity general images; nothing here needs a specialist"
+    aspect_ratio: "16:9"
+    resolution: 2k
+    quality: high
+    count: 1
+    why: >-
+      Uses the brand's kept nouns (workbench, set square, pencil, north-light skylight) as
+      real material instead of illustration. "Crafted, exacting, calm" read as a clean table before work starts. The tools stay
+      at the edges so the lockup is the only made thing on the sheet.
+    risk: "the model may print ruler graduations or a brand on the set square; reject any output with markings in a crop"
+    cost: >-
+      higgsfield generate cost gpt_image_2_6 --prompt 'Overhead flat-lay photograph of a large sheet of warm off-white cold-press drafting paper filling the entire frame, fine paper tooth and fibre visible, soft cool north-light from the upper left. Only at the far left and far right edges, partly cut off by the frame: the edge of a plain unmarked clear acrylic set square, a plain unmarked steel straightedge and a few graphite pencil shavings. The central two-thirds of the frame is bare, evenly lit, empty paper with very low contrast, calm and uninhabited. Muted palette of paper white, graphite and soft grey shadow only. Quiet, exacting studio mood, tack-sharp texture. No text, no letters, no numbers, no logos, no marks, no people, no hands, no UI, no red or orange tones.' --aspect_ratio 16:9 --resolution 2k --quality high --batch_size 1 --output_format png
+    create: >-
+      higgsfield generate create gpt_image_2_6 --prompt 'Overhead flat-lay photograph of a large sheet of warm off-white cold-press drafting paper filling the entire frame, fine paper tooth and fibre visible, soft cool north-light from the upper left. Only at the far left and far right edges, partly cut off by the frame: the edge of a plain unmarked clear acrylic set square, a plain unmarked steel straightedge and a few graphite pencil shavings. The central two-thirds of the frame is bare, evenly lit, empty paper with very low contrast, calm and uninhabited. Muted palette of paper white, graphite and soft grey shadow only. Quiet, exacting studio mood, tack-sharp texture. No text, no letters, no numbers, no logos, no marks, no people, no hands, no UI, no red or orange tones.' --aspect_ratio 16:9 --resolution 2k --quality high --batch_size 1 --output_format png --wait --json
+
+  - id: construction-study
+    axis: geometry (architectural paper study, line-led)
+    prompt: >-
+      Architectural drafting study on translucent tracing vellum laid over warm off-white paper, seen straight on,
+      filling the frame, flat scan-like daylight. Fine hairline graphite construction geometry: a few very faint
+      large partial circular arcs and concentric arcs whose centres lie outside the frame to the right and to the
+      lower left, light square grid lines, small tick marks along one margin line. The geometry gathers at the
+      outer edges and fades away toward the middle; the wide centre of the frame is calm bare paper with almost no
+      lines. Arcs never meet in a point and never form a triangle, letter or symbol. Monochrome graphite grey on
+      paper, quiet and precise. No text, no letters, no numbers, no logos, no marks, no people, no UI, no red or
+      orange tones.
+    model: gpt_image_2_6
+    model_why: >-
+      default. Considered recraft_v4_1 (vector, controlled palette), but the catalog places it for logos and marks,
+      and we want paper and graphite tooth, not flat vector. A drawn vector arc field would also sit too close to the mark.
+    aspect_ratio: "16:9"
+    resolution: 2k
+    quality: high
+    count: 1
+    why: >-
+      Shows the compass's work (arcs, construction lines) without the compass itself. The centres sit
+      off-frame and no arcs meet, so nothing reads as an A or a seal, both of which are brand misuse. Ties the card
+      to "a tool of knowledge": the drawing before the drawing.
+    risk: "closest of the three to the mark's territory; reject any output where arcs converge, form an apex, or circle the centre (lodge-emblem read, round 3)"
+    cost: >-
+      higgsfield generate cost gpt_image_2_6 --prompt 'Architectural drafting study on translucent tracing vellum laid over warm off-white paper, seen straight on, filling the frame, flat scan-like daylight. Fine hairline graphite construction geometry: a few very faint large partial circular arcs and concentric arcs whose centres lie outside the frame to the right and to the lower left, light square grid lines, small tick marks along one margin line. The geometry gathers at the outer edges and fades away toward the middle; the wide centre of the frame is calm bare paper with almost no lines. Arcs never meet in a point and never form a triangle, letter or symbol. Monochrome graphite grey on paper, quiet and precise. No text, no letters, no numbers, no logos, no marks, no people, no UI, no red or orange tones.' --aspect_ratio 16:9 --resolution 2k --quality high --batch_size 1 --output_format png
+    create: >-
+      higgsfield generate create gpt_image_2_6 --prompt 'Architectural drafting study on translucent tracing vellum laid over warm off-white paper, seen straight on, filling the frame, flat scan-like daylight. Fine hairline graphite construction geometry: a few very faint large partial circular arcs and concentric arcs whose centres lie outside the frame to the right and to the lower left, light square grid lines, small tick marks along one margin line. The geometry gathers at the outer edges and fades away toward the middle; the wide centre of the frame is calm bare paper with almost no lines. Arcs never meet in a point and never form a triangle, letter or symbol. Monochrome graphite grey on paper, quiet and precise. No text, no letters, no numbers, no logos, no marks, no people, no UI, no red or orange tones.' --aspect_ratio 16:9 --resolution 2k --quality high --batch_size 1 --output_format png --wait --json
+
+  - id: ink-wash-field
+    axis: tone (soft gradient field, no objects, no lines)
+    prompt: >-
+      Soft ink-wash field on heavy warm off-white watercolour paper, filling the frame, flat even scan lighting.
+      Diluted graphite-grey and warm-grey ink pooled softly in the four corners and along the left and right
+      edges, fading in a smooth gradient to bare luminous paper across the wide centre. Gentle wet-edge blooms,
+      fine pigment granulation, faint paper grain, high detail. Calm, airy and meditative; the centre holds
+      clean soft paper with no marks at all. Neutral greys only, no brush strokes forming shapes. No text, no
+      letters, no numbers, no logos, no marks, no people, no UI, no red, orange or blue tones.
+    model: gpt_image_2_6
+    model_why: "default; tonal washes and granulation are general high-fidelity image work"
+    aspect_ratio: "16:9"
+    resolution: 2k
+    quality: high
+    count: 1
+    why: >-
+      The quietest option: only paper and ink, with nothing to read but tone. It keeps the
+      eye on the lockup and gives the most contrast headroom for the line and the arc. It is also the safest to reuse as a motion texture
+      (a slow wash drift) for release-post and session-walkthrough title cards.
+    risk: "warm-grey ink can drift sepia or rust next to the arc; desaturate reds and oranges in the grade (LAYOUT.md)"
+    cost: >-
+      higgsfield generate cost gpt_image_2_6 --prompt 'Soft ink-wash field on heavy warm off-white watercolour paper, filling the frame, flat even scan lighting. Diluted graphite-grey and warm-grey ink pooled softly in the four corners and along the left and right edges, fading in a smooth gradient to bare luminous paper across the wide centre. Gentle wet-edge blooms, fine pigment granulation, faint paper grain, high detail. Calm, airy and meditative; the centre holds clean soft paper with no marks at all. Neutral greys only, no brush strokes forming shapes. No text, no letters, no numbers, no logos, no marks, no people, no UI, no red, orange or blue tones.' --aspect_ratio 16:9 --resolution 2k --quality high --batch_size 1 --output_format png
+    create: >-
+      higgsfield generate create gpt_image_2_6 --prompt 'Soft ink-wash field on heavy warm off-white watercolour paper, filling the frame, flat even scan lighting. Diluted graphite-grey and warm-grey ink pooled softly in the four corners and along the left and right edges, fading in a smooth gradient to bare luminous paper across the wide centre. Gentle wet-edge blooms, fine pigment granulation, faint paper grain, high detail. Calm, airy and meditative; the centre holds clean soft paper with no marks at all. Neutral greys only, no brush strokes forming shapes. No text, no letters, no numbers, no logos, no marks, no people, no UI, no red, orange or blue tones.' --aspect_ratio 16:9 --resolution 2k --quality high --batch_size 1 --output_format png --wait --json
+
+review:
+  reject_if:
+    - "any glyph, numeral, graduation or logo-like shape anywhere"
+    - "anything in the quiet zone above 8% local contrast, or luminance under 0.70 there"
+    - "any red/orange/rust that survives the grade"
+    - "any A shape, apex, compass-like object, circle or seal around the centre"
+  pick: "the creator picks at the piece checkpoint, from composites (backdrop + real lockup + line), not raw backdrops"

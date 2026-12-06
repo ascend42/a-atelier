@@ -1,0 +1,3 @@
+# raw generator output and rejected candidates stay local; the picked final lives in package/
+backdrops/
+candidates/
